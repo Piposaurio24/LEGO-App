@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 function getDevMenuHint() {
   if (Platform.OS === 'web') {
@@ -35,24 +36,33 @@ export default function HomeScreen() {
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
+            Hello, BrickFinder
+          </ThemedText>
+          <ThemedText style={styles.title} themeColor="textSecondary">
+            Find every piece of your set.
           </ThemedText>
         </ThemedView>
 
         <ThemedText type="code" style={styles.code}>
-          get started
+          dev status
         </ThemedText>
 
         <ThemedView type="backgroundElement" style={styles.stepContainer}>
           <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+            title="Rebrickable key"
+            hint={
+              <ThemedText type="small">
+                {process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY ? 'set' : 'missing (add to .env)'}
+              </ThemedText>
+            }
+          />
+          <HintRow
+            title="Supabase"
+            hint={
+              <ThemedText type="small">{isSupabaseConfigured ? 'set' : 'missing (add to .env)'}</ThemedText>
+            }
           />
           <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
         </ThemedView>
 
         {Platform.OS === 'web' && <WebBadge />}
