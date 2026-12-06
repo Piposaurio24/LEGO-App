@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { parseManifest, type SetManifest } from '@/lib/parts';
 import { fetchSet, fetchSetParts, RebrickableError } from '@/lib/rebrickable';
+import { loadCachedManifest, saveManifest, touchSavedSet } from '@/lib/set-store';
 
 type Result =
   | { status: 'ready'; manifest: SetManifest }
@@ -9,7 +10,23 @@ type Result =
 
 type State = { status: 'loading' } | Result;
 
-/** Loads a set's parts manifest from Rebrickable. setNum must be normalized ("31058-1"). */
+async function load(setNum: string, signal: AbortSignal): Promise<SetManifest> {
+  const cached = await loadCachedManifest(setNum);
+  if (cached) {
+    touchSavedSet(setNum).catch(() => {});
+    return cached;
+  }
+  const [set, rows] = await Promise.all([fetchSet(setNum, { signal }), fetchSetParts(setNum, { signal })]);
+  const manifest = parseManifest(set, rows);
+  // A failed save only costs a refetch next time, so don't fail the screen over it.
+  await saveManifest(manifest).catch(() => {});
+  return manifest;
+}
+
+/**
+ * Loads a set's parts manifest: from the on-device cache if we have it,
+ * otherwise from Rebrickable (then cached). setNum must be normalized ("31058-1").
+ */
 export function useSetManifest(setNum: string) {
   const [attempt, setAttempt] = useState(0);
   // Each result remembers which request it answers; any other request is still loading.
@@ -19,8 +36,8 @@ export function useSetManifest(setNum: string) {
   useEffect(() => {
     const ctrl = new AbortController();
     const done = (r: Result) => setResult({ request, result: r });
-    Promise.all([fetchSet(setNum, { signal: ctrl.signal }), fetchSetParts(setNum, { signal: ctrl.signal })])
-      .then(([set, rows]) => done({ status: 'ready', manifest: parseManifest(set, rows) }))
+    load(setNum, ctrl.signal)
+      .then((manifest) => done({ status: 'ready', manifest }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
         if (e instanceof RebrickableError) {
