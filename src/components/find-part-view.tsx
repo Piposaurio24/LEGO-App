@@ -1,8 +1,9 @@
-// "Can't find it?" view for one part. The live camera finder replaces the
-// placeholder box in Phase 6; counting already works here.
+// "Can't find it?" view for one part: live camera, counter, Mark all found.
+// Part spotting on the camera picture comes later in Phase 6.
 import { router, Stack } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { CameraFinder } from '@/components/camera-finder';
 import { ColorSwatch, PartThumb, StepButton } from '@/components/part-bits';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -60,15 +61,10 @@ export function FindPartView({
         </View>
       </ThemedView>
 
-      <ThemedView type="backgroundSelected" style={styles.camera}>
-        <ThemedText type="smallBold">{t('find.camera')}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          {t('find.cameraSoon')}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          {t('find.tip', { colour: line.color.name })}
-        </ThemedText>
-      </ThemedView>
+      <CameraFinder caption={t('camera.lookFor', { colour: line.color.name })} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+        {t('find.cameraSoon')} {t('find.tip', { colour: line.color.name })}
+      </ThemedText>
 
       <View style={styles.counter}>
         <StepButton label="−" disabled={n === 0} onPress={() => add(line, -1)} accessibilityLabel={t('find.oneLess')} />
@@ -98,14 +94,6 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: Spacing.three, padding: Spacing.three, borderRadius: Spacing.four, alignItems: 'center' },
   info: { flex: 1, gap: Spacing.half },
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  camera: {
-    minHeight: 240,
-    borderRadius: Spacing.four,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    padding: Spacing.four,
-  },
   counter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.four },
   button: { backgroundColor: Accent, borderRadius: Spacing.three, paddingVertical: Spacing.three, alignItems: 'center' },
   buttonText: { color: '#ffffff', fontWeight: 700 },

@@ -44,6 +44,13 @@
             "es"
           ]
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "BrickFinder uses the camera to help you spot pieces in your pile.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

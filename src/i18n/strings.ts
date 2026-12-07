@@ -69,6 +69,17 @@ export const en = {
 
   'thumb.noPicture': 'No picture',
 
+  'camera.why': 'Hold your phone over the pile to look for this part.',
+  'camera.enable': 'Turn on camera',
+  'camera.denied': 'Camera access is off for BrickFinder. Turn it on in Settings to use the camera.',
+  'camera.openSettings': 'Open Settings',
+  'camera.error': "The camera couldn't start.",
+  'camera.previewA11y': 'Camera view of your pile',
+  'camera.lookFor': 'Look for {colour}',
+  'camera.light': 'Light',
+  'camera.lightOn': 'Light on',
+  'camera.lightOff': 'Light off',
+
   'error.no-key': 'The app has no Rebrickable key. Add it to .env and restart.',
   'error.not-found': "We couldn't find that set. Check the number on the box.",
   'error.auth': 'Rebrickable refused our key. It may have been reset.',
@@ -170,6 +181,17 @@ export const es: Record<StringKey, string> = {
   'find.allFound': 'Todas encontradas',
 
   'thumb.noPicture': 'Sin imagen',
+
+  'camera.why': 'Sostén el móvil sobre el montón para buscar esta pieza.',
+  'camera.enable': 'Activar cámara',
+  'camera.denied': 'BrickFinder no tiene acceso a la cámara. Actívalo en Ajustes para usarla.',
+  'camera.openSettings': 'Abrir Ajustes',
+  'camera.error': 'No se pudo iniciar la cámara.',
+  'camera.previewA11y': 'Vista de la cámara de tu montón',
+  'camera.lookFor': 'Busca {colour}',
+  'camera.light': 'Luz',
+  'camera.lightOn': 'Luz encendida',
+  'camera.lightOff': 'Luz apagada',
 
   'error.no-key': 'La app no tiene clave de Rebrickable. Añádela al archivo .env y reinicia.',
   'error.not-found': 'No encontramos ese set. Revisa el número de la caja.',
