@@ -5,14 +5,15 @@ import { parseManifest, type SetManifest } from '@/lib/parts';
 import { fetchSet, fetchSetParts, RebrickableError, type RebrickableErrorKind } from '@/lib/rebrickable';
 import { loadCachedManifest, saveManifest, touchSavedSet } from '@/lib/set-store';
 
-type Result =
+export type Result =
   | { status: 'ready'; manifest: SetManifest }
   /** kind picks the message to show: t(`error.${kind}`). */
   | { status: 'error'; kind: RebrickableErrorKind | 'generic'; retryable: boolean };
 
 type State = { status: 'loading' } | Result;
 
-async function load(setNum: string, signal: AbortSignal): Promise<SetManifest> {
+/** Cached copy if we have one, otherwise fetched from Rebrickable and cached. */
+export async function loadManifest(setNum: string, signal: AbortSignal): Promise<SetManifest> {
   const cached = await loadCachedManifest(setNum);
   if (cached) {
     touchSavedSet(setNum).catch(() => {});
@@ -40,7 +41,7 @@ export function useSetManifest(setNum: string) {
   useEffect(() => {
     const ctrl = new AbortController();
     const done = (r: Result) => setResult({ request, result: r });
-    load(setNum, ctrl.signal)
+    loadManifest(setNum, ctrl.signal)
       .then((manifest) => done({ status: 'ready', manifest }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;

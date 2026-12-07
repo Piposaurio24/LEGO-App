@@ -20,6 +20,8 @@ export default function MySetsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSet[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
+  // Picking sets to sort together from one pile; null when not picking.
+  const [picked, setPicked] = useState<string[] | null>(null);
 
   const reload = useCallback(async () => {
     const [list, t] = await Promise.all([listSavedSets(), foundTotals().catch(() => ({}))]);
@@ -34,6 +36,7 @@ export default function MySetsScreen() {
         if (!live) return;
         setSaved(list);
         setTotals(t);
+        setPicked((p) => (p && list.length >= 2 ? p.filter((n) => list.some((s) => s.setNum === n)) : null));
       });
       return () => {
         live = false;
@@ -55,6 +58,18 @@ export default function MySetsScreen() {
         },
       },
     ]);
+  }
+
+  function togglePicked(setNum: string) {
+    setPicked((p) => (p ? (p.includes(setNum) ? p.filter((n) => n !== setNum) : [...p, setNum]) : p));
+  }
+
+  function openCombined() {
+    if (!picked || picked.length < 2) return;
+    // Keep the saved list's order, so the same pick always fills sets in the same order.
+    const sets = saved.map((s) => s.setNum).filter((n) => picked.includes(n));
+    setPicked(null);
+    router.push({ pathname: '/combo', params: { sets: sets.join(',') } });
   }
 
   function open() {
@@ -111,16 +126,31 @@ export default function MySetsScreen() {
 
         {saved.length > 0 && (
           <View style={styles.saved}>
-            <ThemedText type="smallBold">{t('home.saved')}</ThemedText>
+            <ThemedText type="smallBold">{picked ? t('home.pickSets') : t('home.saved')}</ThemedText>
             {saved.map((s) => (
               <Pressable
                 key={s.setNum}
-                onPress={() => router.push({ pathname: '/set/[setNum]', params: { setNum: s.setNum } })}
-                onLongPress={() => confirmRemove(s)}
-                accessibilityRole="button"
-                accessibilityHint={t('home.longPressHint')}>
+                onPress={() =>
+                  picked
+                    ? togglePicked(s.setNum)
+                    : router.push({ pathname: '/set/[setNum]', params: { setNum: s.setNum } })
+                }
+                onLongPress={picked ? undefined : () => confirmRemove(s)}
+                accessibilityRole={picked ? 'checkbox' : 'button'}
+                accessibilityState={picked ? { checked: picked.includes(s.setNum) } : undefined}
+                accessibilityHint={picked ? undefined : t('home.longPressHint')}>
                 {({ pressed }) => (
                   <ThemedView type="backgroundElement" style={[styles.savedRow, { opacity: pressed ? 0.7 : 1 }]}>
+                    {picked && (
+                      <View
+                        style={[
+                          styles.check,
+                          { borderColor: Accent },
+                          picked.includes(s.setNum) && { backgroundColor: Accent },
+                        ]}>
+                        {picked.includes(s.setNum) && <ThemedText style={styles.checkMark}>✓</ThemedText>}
+                      </View>
+                    )}
                     <View style={[styles.savedThumb, { backgroundColor: theme.background }]}>
                       {s.imageUrl && <Image source={s.imageUrl} style={styles.savedImg} contentFit="contain" />}
                     </View>
@@ -140,6 +170,41 @@ export default function MySetsScreen() {
                 )}
               </Pressable>
             ))}
+            {saved.length >= 2 &&
+              (picked ? (
+                <View style={styles.pickActions}>
+                  <Pressable
+                    onPress={openCombined}
+                    disabled={picked.length < 2}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: picked.length < 2 }}
+                    style={({ pressed }) => [
+                      styles.button,
+                      styles.flex,
+                      { opacity: picked.length < 2 ? 0.4 : pressed ? 0.7 : 1 },
+                    ]}>
+                    <ThemedText style={styles.buttonText}>
+                      {picked.length < 2 ? t('home.pickTwo') : t('home.openCombined', { n: picked.length })}
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable onPress={() => setPicked(null)} accessibilityRole="button" style={styles.textButton}>
+                    <ThemedText type="smallBold">{t('common.cancel')}</ThemedText>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => setPicked([])}
+                  accessibilityRole="button"
+                  accessibilityHint={t('home.combineHelp')}
+                  style={({ pressed }) => [styles.combine, { borderColor: Accent, opacity: pressed ? 0.7 : 1 }]}>
+                  <ThemedText type="smallBold" style={{ color: Accent }}>
+                    {t('home.combine')}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('home.combineHelp')}
+                  </ThemedText>
+                </Pressable>
+              ))}
           </View>
         )}
 
@@ -188,4 +253,9 @@ const styles = StyleSheet.create({
   savedThumb: { width: 64, height: 48, borderRadius: Spacing.two, overflow: 'hidden' },
   savedImg: { width: '100%', height: '100%' },
   savedText: { flex: 1, gap: Spacing.half },
+  check: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { color: '#ffffff', fontWeight: 700, lineHeight: 20 },
+  pickActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  textButton: { paddingVertical: Spacing.three, paddingHorizontal: Spacing.three },
+  combine: { borderWidth: 1.5, borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.half },
 });

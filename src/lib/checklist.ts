@@ -6,6 +6,8 @@ import type { PartColor, PartLine, SetManifest } from './parts';
 export type ShowMode = 'missing' | 'all';
 export type SortMode = 'color' | 'category';
 export type Section = { title: string; data: PartLine[] };
+/** What the checklist needs from a set, or from several sets merged. */
+export type PartList = Pick<SetManifest, 'parts' | 'totalPieces'>;
 
 /** Found count for a line, never above what the build needs. */
 export function foundOf(line: PartLine, found: FoundCounts): number {
@@ -16,13 +18,13 @@ export function isComplete(line: PartLine, found: FoundCounts): boolean {
   return foundOf(line, found) >= line.quantity;
 }
 
-export function progress(m: SetManifest, found: FoundCounts) {
+export function progress(m: PartList, found: FoundCounts) {
   const done = m.parts.reduce((n, l) => n + foundOf(l, found), 0);
   return { found: done, total: m.totalPieces, fraction: m.totalPieces ? done / m.totalPieces : 0 };
 }
 
 /** The colours in a set, most pieces first, with how many are still missing. */
-export function colorsInSet(m: SetManifest, found: FoundCounts): (PartColor & { missing: number; total: number })[] {
+export function colorsInSet(m: PartList, found: FoundCounts): (PartColor & { missing: number; total: number })[] {
   const by = new Map<number, PartColor & { missing: number; total: number }>();
   for (const l of m.parts) {
     const c = by.get(l.color.id) ?? { ...l.color, missing: 0, total: 0 };

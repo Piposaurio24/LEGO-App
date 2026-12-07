@@ -23,6 +23,16 @@ export const en = {
   'home.longPressHint': 'Long press to remove',
   'home.foundOf': '{found} / {total} found',
   'home.notStarted': '{total} pieces · not started',
+  'home.combine': 'Sort several sets together',
+  'home.combineHelp': 'Pieces from several sets mixed in one pile? Pick the sets and get one list.',
+  'home.pickSets': 'Tick the sets in your pile',
+  'home.openCombined': 'Open {n} sets together',
+  'home.pickTwo': 'Pick at least 2 sets',
+
+  'combo.title': '{n} sets together',
+  'combo.loading': 'Loading {n} sets…',
+  'combo.neededBy': 'Needed by: {list}',
+  'combo.notInSets': 'This part is not in these sets.',
 
   'set.title': 'Set',
   'set.loading': 'Loading parts for {setNum}…',
@@ -115,6 +125,16 @@ export const es: Record<StringKey, string> = {
   'home.longPressHint': 'Mantén pulsado para quitar',
   'home.foundOf': '{found} / {total} encontradas',
   'home.notStarted': '{total} piezas · sin empezar',
+  'home.combine': 'Ordenar varios sets juntos',
+  'home.combineHelp': '¿Piezas de varios sets mezcladas en un montón? Elige los sets y tendrás una sola lista.',
+  'home.pickSets': 'Marca los sets de tu montón',
+  'home.openCombined': 'Abrir {n} sets juntos',
+  'home.pickTwo': 'Elige al menos 2 sets',
+
+  'combo.title': '{n} sets juntos',
+  'combo.loading': 'Cargando {n} sets…',
+  'combo.neededBy': 'La necesitan: {list}',
+  'combo.notInSets': 'Esta pieza no está en estos sets.',
 
   'set.title': 'Set',
   'set.loading': 'Cargando las piezas de {setNum}…',
