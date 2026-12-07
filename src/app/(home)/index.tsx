@@ -3,10 +3,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { ProgressBar } from '@/components/part-bits';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Accent, DangerText, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { clearFound, foundTotals } from '@/lib/found-store';
 import { normalizeSetNum } from '@/lib/parts';
 import { listSavedSets, removeSavedSet, type SavedSet } from '@/lib/set-store';
 
@@ -15,25 +17,40 @@ export default function MySetsScreen() {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSet[]>([]);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+
+  const reload = useCallback(async () => {
+    const [list, t] = await Promise.all([listSavedSets(), foundTotals().catch(() => ({}))]);
+    return { list, t };
+  }, []);
 
   // Reload when the screen comes back into view, so a newly opened set shows up.
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      listSavedSets().then((list) => live && setSaved(list));
+      reload().then(({ list, t }) => {
+        if (!live) return;
+        setSaved(list);
+        setTotals(t);
+      });
       return () => {
         live = false;
       };
-    }, []),
+    }, [reload]),
   );
 
   function confirmRemove(s: SavedSet) {
-    Alert.alert(`Remove ${s.name}?`, 'It will be downloaded again next time you open it.', [
+    Alert.alert(`Remove ${s.name}?`, 'Your found pieces for this set will be cleared too.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
-        onPress: () => removeSavedSet(s.setNum).then(listSavedSets).then(setSaved),
+        onPress: async () => {
+          await Promise.all([removeSavedSet(s.setNum), clearFound(s.setNum).catch(() => {})]);
+          const { list, t } = await reload();
+          setSaved(list);
+          setTotals(t);
+        },
       },
     ]);
   }
@@ -110,8 +127,12 @@ export default function MySetsScreen() {
                         {s.name}
                       </ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {s.setNum} · {s.totalPieces} pieces
+                        {s.setNum} ·{' '}
+                        {totals[s.setNum]
+                          ? `${Math.min(totals[s.setNum], s.totalPieces)} / ${s.totalPieces} found`
+                          : `${s.totalPieces} pieces · not started`}
                       </ThemedText>
+                      <ProgressBar fraction={s.totalPieces ? (totals[s.setNum] ?? 0) / s.totalPieces : 0} />
                     </View>
                   </ThemedView>
                 )}

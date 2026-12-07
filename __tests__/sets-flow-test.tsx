@@ -1,16 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, renderRouter, screen, testRouter } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, testRouter } from 'expo-router/testing-library';
 
 import HomeLayout from '@/app/(home)/_layout';
 import MySetsScreen from '@/app/(home)/index';
-import SetScreen from '@/app/(home)/set/[setNum]';
+import FindPartScreen from '@/app/(home)/set/[setNum]/find';
+import SetScreen from '@/app/(home)/set/[setNum]/index';
+import { __resetForTests } from '@/lib/found-store';
 
 import { jsonResponse, rawSet, row } from './fixtures';
 
 const routes = {
   '(home)/_layout': HomeLayout,
   '(home)/index': MySetsScreen,
-  '(home)/set/[setNum]': SetScreen,
+  '(home)/set/[setNum]/index': SetScreen,
+  '(home)/set/[setNum]/find': FindPartScreen,
 };
 
 const parts = [row('3023', 4, 2), row('3001', 1, 1), row('3001', 1, 1, true)];
@@ -29,6 +32,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  __resetForTests();
   fetchMock = jest.fn(fakeRebrickable);
   globalThis.fetch = fetchMock;
 });
@@ -58,11 +62,9 @@ it('typing a set number opens the set and lists its parts', async () => {
   await openSet(' 42678 ');
   expect(screen).toHavePathname('/set/42678-1');
 
-  expect(await screen.findByText('3 pieces · 2 different · 2 colours')).toBeTruthy();
-  expect(screen.getByText('Part 3023')).toBeTruthy();
-  expect(screen.getByText('×2')).toBeTruthy();
-  expect(screen.getByText('Part 3001')).toBeTruthy();
-  expect(screen.getByText('×1')).toBeTruthy(); // the spare is not counted
+  expect(await screen.findByLabelText('0 of 3 pieces found')).toBeTruthy(); // the spare is not counted
+  expect(screen.getByLabelText('Part 3023, Red, 0 of 2 found')).toBeTruthy();
+  expect(screen.getByLabelText('Part 3001, Blue, 0 of 1 found')).toBeTruthy();
 });
 
 it('an unknown set says so, with no pointless retry button', async () => {
@@ -88,9 +90,9 @@ it('an opened set is saved: it shows on My sets and reopens without the network'
   await screen.findByText('Part 3023');
   const callsAfterFirstOpen = fetchMock.mock.calls.length;
 
-  await act(() => testRouter.back());
+  await testRouter.back();
   expect(await screen.findByText('Pet Accessories Van')).toBeTruthy();
-  expect(screen.getByText('42678-1 · 3 pieces')).toBeTruthy();
+  expect(screen.getByText(/3 pieces · not started/)).toBeTruthy();
 
   // Offline now: the saved copy must still open.
   fetchMock.mockImplementation(() => Promise.reject(new TypeError('Network request failed')));
