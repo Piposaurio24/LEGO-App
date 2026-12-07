@@ -1,5 +1,5 @@
 // Pure checklist logic: progress, filters, grouping. No React, easy to test.
-import { categoryName } from '../data/part-categories';
+import { PART_CATEGORIES } from '../data/part-categories';
 import type { FoundCounts } from './found-store';
 import type { PartColor, PartLine, SetManifest } from './parts';
 
@@ -44,10 +44,10 @@ export function filterLines(
 }
 
 /** Groups lines into sections by colour or by part category, biggest sections first. */
-export function groupLines(lines: PartLine[], sort: SortMode): Section[] {
+export function groupLines(lines: PartLine[], sort: SortMode, otherLabel = 'Other'): Section[] {
   const groups = new Map<string, PartLine[]>();
   for (const l of lines) {
-    const title = sort === 'color' ? l.color.name : categoryName(l.categoryId);
+    const title = sort === 'color' ? l.color.name : (PART_CATEGORIES[l.categoryId] ?? otherLabel);
     const g = groups.get(title);
     if (g) g.push(l);
     else groups.set(title, [l]);

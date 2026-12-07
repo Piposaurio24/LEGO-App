@@ -7,6 +7,7 @@ import { ProgressBar } from '@/components/part-bits';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Accent, DangerText, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useT } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { clearFound, foundTotals } from '@/lib/found-store';
 import { normalizeSetNum } from '@/lib/parts';
@@ -14,6 +15,7 @@ import { listSavedSets, removeSavedSet, type SavedSet } from '@/lib/set-store';
 
 export default function MySetsScreen() {
   const theme = useTheme();
+  const t = useT();
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedSet[]>([]);
@@ -40,10 +42,10 @@ export default function MySetsScreen() {
   );
 
   function confirmRemove(s: SavedSet) {
-    Alert.alert(`Remove ${s.name}?`, 'Your found pieces for this set will be cleared too.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('home.removeTitle', { name: s.name }), t('home.removeBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: t('common.remove'),
         style: 'destructive',
         onPress: async () => {
           await Promise.all([removeSavedSet(s.setNum), clearFound(s.setNum).catch(() => {})]);
@@ -58,7 +60,7 @@ export default function MySetsScreen() {
   function open() {
     const setNum = normalizeSetNum(input);
     if (!setNum) {
-      setError('Type the number printed on the box, like 31058.');
+      setError(t('home.badNumber'));
       return;
     }
     setError(null);
@@ -73,7 +75,7 @@ export default function MySetsScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}>
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="smallBold">Set number</ThemedText>
+          <ThemedText type="smallBold">{t('home.setNumber')}</ThemedText>
           <TextInput
             value={input}
             onChangeText={(t) => {
@@ -81,14 +83,14 @@ export default function MySetsScreen() {
               if (error) setError(null);
             }}
             onSubmitEditing={open}
-            placeholder="e.g. 31058"
+            placeholder={t('home.placeholder')}
             placeholderTextColor={theme.textSecondary}
             keyboardType="numbers-and-punctuation"
             returnKeyType="go"
             autoCorrect={false}
             autoCapitalize="none"
             maxLength={14}
-            accessibilityLabel="Set number"
+            accessibilityLabel={t('home.setNumber')}
             style={[styles.input, { color: theme.text, backgroundColor: theme.background }]}
           />
           {error && (
@@ -100,23 +102,23 @@ export default function MySetsScreen() {
             onPress={open}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, { opacity: pressed ? 0.7 : 1 }]}>
-            <ThemedText style={styles.buttonText}>Find parts</ThemedText>
+            <ThemedText style={styles.buttonText}>{t('home.findParts')}</ThemedText>
           </Pressable>
           <ThemedText type="small" themeColor="textSecondary">
-            The number is printed on the front of the box and the instruction book.
+            {t('home.whereNumber')}
           </ThemedText>
         </ThemedView>
 
         {saved.length > 0 && (
           <View style={styles.saved}>
-            <ThemedText type="smallBold">Saved</ThemedText>
+            <ThemedText type="smallBold">{t('home.saved')}</ThemedText>
             {saved.map((s) => (
               <Pressable
                 key={s.setNum}
                 onPress={() => router.push({ pathname: '/set/[setNum]', params: { setNum: s.setNum } })}
                 onLongPress={() => confirmRemove(s)}
                 accessibilityRole="button"
-                accessibilityHint="Long press to remove">
+                accessibilityHint={t('home.longPressHint')}>
                 {({ pressed }) => (
                   <ThemedView type="backgroundElement" style={[styles.savedRow, { opacity: pressed ? 0.7 : 1 }]}>
                     <View style={[styles.savedThumb, { backgroundColor: theme.background }]}>
@@ -129,8 +131,8 @@ export default function MySetsScreen() {
                       <ThemedText type="small" themeColor="textSecondary">
                         {s.setNum} ·{' '}
                         {totals[s.setNum]
-                          ? `${Math.min(totals[s.setNum], s.totalPieces)} / ${s.totalPieces} found`
-                          : `${s.totalPieces} pieces · not started`}
+                          ? t('home.foundOf', { found: Math.min(totals[s.setNum], s.totalPieces), total: s.totalPieces })
+                          : t('home.notStarted', { total: s.totalPieces })}
                       </ThemedText>
                       <ProgressBar fraction={s.totalPieces ? (totals[s.setNum] ?? 0) / s.totalPieces : 0} />
                     </View>
@@ -142,9 +144,9 @@ export default function MySetsScreen() {
         )}
 
         <ThemedView type="backgroundElement" style={[styles.card, styles.disabled]}>
-          <ThemedText type="smallBold">Scan box barcode</ThemedText>
+          <ThemedText type="smallBold">{t('home.scanBarcode')}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Coming soon
+            {t('common.comingSoon')}
           </ThemedText>
         </ThemedView>
       </ScrollView>

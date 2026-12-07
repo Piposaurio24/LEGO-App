@@ -7,6 +7,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Accent, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useFoundCounts } from '@/hooks/use-found-counts';
 import { useSetManifest } from '@/hooks/use-set-manifest';
+import { useT } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { foundOf } from '@/lib/checklist';
 
@@ -17,12 +18,13 @@ export default function FindPartScreen() {
   const { state } = useSetManifest(setNum);
   const { found, add, setCount } = useFoundCounts(setNum);
   const theme = useTheme();
+  const t = useT();
 
   if (state.status !== 'ready' || !found) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Find it' }} />
-        {state.status === 'error' ? <ThemedText>{state.message}</ThemedText> : <ActivityIndicator />}
+        <Stack.Screen options={{ title: t('find.title') }} />
+        {state.status === 'error' ? <ThemedText>{t(`error.${state.kind}`)}</ThemedText> : <ActivityIndicator />}
       </ThemedView>
     );
   }
@@ -31,8 +33,8 @@ export default function FindPartScreen() {
   if (!line) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Find it' }} />
-        <ThemedText>This part is not in set {setNum}.</ThemedText>
+        <Stack.Screen options={{ title: t('find.title') }} />
+        <ThemedText>{t('find.notInSet', { setNum })}</ThemedText>
       </ThemedView>
     );
   }
@@ -45,13 +47,13 @@ export default function FindPartScreen() {
       style={{ backgroundColor: theme.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: 'Find it' }} />
+      <Stack.Screen options={{ title: t('find.title') }} />
 
       <ThemedView type="backgroundElement" style={styles.card}>
         <PartThumb uri={line.imageUrl} size={96} />
         <View style={styles.info}>
           <ThemedText type="small" themeColor="textSecondary">
-            Looking for
+            {t('find.lookingFor')}
           </ThemedText>
           <ThemedText type="smallBold">{line.name}</ThemedText>
           <View style={styles.colorRow}>
@@ -59,28 +61,28 @@ export default function FindPartScreen() {
             <ThemedText type="small">{line.color.name}</ThemedText>
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            Part {line.partNum} · need {line.quantity}
-            {line.spares > 0 ? ` (+${line.spares} spare)` : ''}
+            {t('find.partNeed', { part: line.partNum, qty: line.quantity })}
+            {line.spares > 0 ? t('find.spare', { n: line.spares }) : ''}
           </ThemedText>
         </View>
       </ThemedView>
 
       <ThemedView type="backgroundSelected" style={styles.camera}>
-        <ThemedText type="smallBold">Camera finder</ThemedText>
+        <ThemedText type="smallBold">{t('find.camera')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          Coming soon: point your phone at the pile and BrickFinder will box this part.
+          {t('find.cameraSoon')}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          Tip for now: spread the pieces in one layer and look for the {line.color.name.toLowerCase()} ones first.
+          {t('find.tip', { colour: line.color.name })}
         </ThemedText>
       </ThemedView>
 
       <View style={styles.counter}>
-        <StepButton label="−" disabled={n === 0} onPress={() => add(line, -1)} accessibilityLabel="One less" />
-        <ThemedText type="subtitle" accessibilityLabel={`${n} of ${line.quantity} found`}>
+        <StepButton label="−" disabled={n === 0} onPress={() => add(line, -1)} accessibilityLabel={t('find.oneLess')} />
+        <ThemedText type="subtitle" accessibilityLabel={t('find.countA11y', { n, qty: line.quantity })}>
           {n} / {line.quantity}
         </ThemedText>
-        <StepButton label="+" disabled={done} onPress={() => add(line, 1)} accessibilityLabel="Found one" />
+        <StepButton label="+" disabled={done} onPress={() => add(line, 1)} accessibilityLabel={t('find.foundOne')} />
       </View>
 
       <Pressable
@@ -91,7 +93,7 @@ export default function FindPartScreen() {
         disabled={done}
         accessibilityRole="button"
         style={({ pressed }) => [styles.button, { opacity: done ? 0.4 : pressed ? 0.7 : 1 }]}>
-        <ThemedText style={styles.buttonText}>{done ? 'All found' : 'Mark all found'}</ThemedText>
+        <ThemedText style={styles.buttonText}>{done ? t('find.allFound') : t('find.markAll')}</ThemedText>
       </Pressable>
     </ScrollView>
   );

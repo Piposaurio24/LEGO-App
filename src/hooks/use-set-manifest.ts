@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { prefetchSetImages } from '@/lib/offline-images';
 import { parseManifest, type SetManifest } from '@/lib/parts';
-import { fetchSet, fetchSetParts, RebrickableError } from '@/lib/rebrickable';
+import { fetchSet, fetchSetParts, RebrickableError, type RebrickableErrorKind } from '@/lib/rebrickable';
 import { loadCachedManifest, saveManifest, touchSavedSet } from '@/lib/set-store';
 
 type Result =
   | { status: 'ready'; manifest: SetManifest }
-  | { status: 'error'; message: string; retryable: boolean };
+  /** kind picks the message to show: t(`error.${kind}`). */
+  | { status: 'error'; kind: RebrickableErrorKind | 'generic'; retryable: boolean };
 
 type State = { status: 'loading' } | Result;
 
@@ -14,12 +16,14 @@ async function load(setNum: string, signal: AbortSignal): Promise<SetManifest> {
   const cached = await loadCachedManifest(setNum);
   if (cached) {
     touchSavedSet(setNum).catch(() => {});
+    prefetchSetImages(cached); // refresh the picture cache in the background
     return cached;
   }
   const [set, rows] = await Promise.all([fetchSet(setNum, { signal }), fetchSetParts(setNum, { signal })]);
   const manifest = parseManifest(set, rows);
   // A failed save only costs a refetch next time, so don't fail the screen over it.
   await saveManifest(manifest).catch(() => {});
+  prefetchSetImages(manifest); // so thumbnails work offline too
   return manifest;
 }
 
@@ -41,9 +45,9 @@ export function useSetManifest(setNum: string) {
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
         if (e instanceof RebrickableError) {
-          done({ status: 'error', message: e.message, retryable: e.retryable });
+          done({ status: 'error', kind: e.kind, retryable: e.retryable });
         } else {
-          done({ status: 'error', message: 'Something went wrong loading this set.', retryable: true });
+          done({ status: 'error', kind: 'generic', retryable: true });
         }
       });
     return () => ctrl.abort();

@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Accent, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useFoundCounts } from '@/hooks/use-found-counts';
 import { useSetManifest } from '@/hooks/use-set-manifest';
+import { useSettings, useT } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import {
   colorsInSet,
@@ -24,6 +25,7 @@ import type { PartLine, SetManifest } from '@/lib/parts';
 export default function SetScreen() {
   const { setNum } = useLocalSearchParams<{ setNum: string }>();
   const { state, retry } = useSetManifest(setNum);
+  const t = useT();
 
   if (state.status === 'loading') {
     return (
@@ -31,7 +33,7 @@ export default function SetScreen() {
         <Stack.Screen options={{ title: setNum }} />
         <ActivityIndicator />
         <ThemedText type="small" themeColor="textSecondary">
-          Loading parts for {setNum}…
+          {t('set.loading', { setNum })}
         </ThemedText>
       </ThemedView>
     );
@@ -41,10 +43,10 @@ export default function SetScreen() {
     return (
       <ThemedView style={styles.center}>
         <Stack.Screen options={{ title: setNum }} />
-        <ThemedText style={styles.centerText}>{state.message}</ThemedText>
+        <ThemedText style={styles.centerText}>{t(`error.${state.kind}`)}</ThemedText>
         {state.retryable && (
           <Pressable onPress={retry} accessibilityRole="button" style={styles.retry}>
-            <ThemedText style={styles.retryText}>Try again</ThemedText>
+            <ThemedText style={styles.retryText}>{t('common.tryAgain')}</ThemedText>
           </Pressable>
         )}
       </ThemedView>
@@ -56,6 +58,7 @@ export default function SetScreen() {
 
 function Checklist({ manifest: m }: { manifest: SetManifest }) {
   const theme = useTheme();
+  const t = useT();
   const { found, add } = useFoundCounts(m.setNum);
   const [show, setShow] = useState<ShowMode>('missing');
   const [sort, setSort] = useState<SortMode>('color');
@@ -63,8 +66,8 @@ function Checklist({ manifest: m }: { manifest: SetManifest }) {
 
   const counts = useMemo(() => found ?? {}, [found]);
   const sections = useMemo(
-    () => groupLines(filterLines(m.parts, counts, { show, colorId }), sort),
-    [m.parts, counts, show, colorId, sort],
+    () => groupLines(filterLines(m.parts, counts, { show, colorId }), sort, t('set.otherCategory')),
+    [m.parts, counts, show, colorId, sort, t],
   );
   const colors = useMemo(() => colorsInSet(m, counts), [m, counts]);
   const p = progress(m, counts);
@@ -101,11 +104,11 @@ function Checklist({ manifest: m }: { manifest: SetManifest }) {
                 <ThemedText type="smallBold">
                   {m.setNum} · {m.year}
                 </ThemedText>
-                <ThemedText type="subtitle" accessibilityLabel={`${p.found} of ${p.total} pieces found`}>
+                <ThemedText type="subtitle" accessibilityLabel={t('set.piecesFoundA11y', { found: p.found, total: p.total })}>
                   {p.found} / {p.total}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  pieces found
+                  {t('set.piecesFound')}
                 </ThemedText>
               </View>
             </View>
@@ -116,22 +119,22 @@ function Checklist({ manifest: m }: { manifest: SetManifest }) {
                 value={show}
                 onChange={setShow}
                 options={[
-                  ['missing', 'Missing'],
-                  ['all', 'All'],
+                  ['missing', t('set.missing')],
+                  ['all', t('set.all')],
                 ]}
               />
               <Segmented
                 value={sort}
                 onChange={setSort}
                 options={[
-                  ['color', 'By colour'],
-                  ['category', 'By type'],
+                  ['color', t('set.byColour')],
+                  ['category', t('set.byType')],
                 ]}
               />
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              <Chip label="All colours" selected={colorId === null} onPress={() => setColorId(null)} />
+              <Chip label={t('set.allColours')} selected={colorId === null} onPress={() => setColorId(null)} />
               {colors.map((c) => (
                 <Chip
                   key={c.id}
@@ -153,10 +156,10 @@ function Checklist({ manifest: m }: { manifest: SetManifest }) {
         ListEmptyComponent={
           <ThemedText style={styles.empty} themeColor="textSecondary">
             {allFound
-              ? 'Every piece found. Happy building!'
+              ? t('set.allFound')
               : show === 'missing' && colorId !== null
-                ? 'Nothing missing in this colour.'
-                : 'No parts to show.'}
+                ? t('set.nothingMissingColour')
+                : t('set.noParts')}
           </ThemedText>
         }
       />
@@ -175,18 +178,20 @@ const PartRow = memo(function PartRow({
   onAdd: (line: PartLine, delta: number) => void;
   onOpen: (line: PartLine) => void;
 }) {
+  const t = useT();
+  const { colorBlind } = useSettings().settings;
   const done = found >= line.quantity;
   return (
     <Pressable
       onPress={() => onOpen(line)}
       accessibilityRole="button"
-      accessibilityLabel={`${line.name}, ${line.color.name}, ${found} of ${line.quantity} found`}
-      accessibilityHint="Opens the part so you can find it with the camera">
+      accessibilityLabel={t('row.a11y', { name: line.name, colour: line.color.name, found, qty: line.quantity })}
+      accessibilityHint={t('row.hint')}>
       {({ pressed }) => (
         <ThemedView type="backgroundElement" style={[styles.row, { opacity: pressed ? 0.7 : done ? 0.55 : 1 }]}>
           <PartThumb uri={line.imageUrl} recyclingKey={line.key} />
           <View style={styles.rowText}>
-            <ThemedText type="small" numberOfLines={2}>
+            <ThemedText type="small" numberOfLines={2} style={done && colorBlind && styles.struck}>
               {line.name}
             </ThemedText>
             <View style={styles.colorRow}>
@@ -200,8 +205,8 @@ const PartRow = memo(function PartRow({
             {done ? '✓ ' : ''}
             {found}/{line.quantity}
           </ThemedText>
-          <StepButton label="−" disabled={found === 0} onPress={() => onAdd(line, -1)} accessibilityLabel={`One less ${line.name}`} />
-          <StepButton label="+" disabled={done} onPress={() => onAdd(line, 1)} accessibilityLabel={`Found one ${line.name}`} />
+          <StepButton label="−" disabled={found === 0} onPress={() => onAdd(line, -1)} accessibilityLabel={t('row.less', { name: line.name })} />
+          <StepButton label="+" disabled={done} onPress={() => onAdd(line, 1)} accessibilityLabel={t('row.more', { name: line.name })} />
         </ThemedView>
       )}
     </Pressable>
@@ -292,5 +297,6 @@ const styles = StyleSheet.create({
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   count: { minWidth: 44, textAlign: 'right' },
   countDone: { color: '#1E8E3E' },
+  struck: { textDecorationLine: 'line-through' },
   empty: { textAlign: 'center', marginTop: Spacing.five },
 });
