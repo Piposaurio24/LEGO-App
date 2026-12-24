@@ -7,7 +7,7 @@ import FindPartScreen from '@/app/(home)/set/[setNum]/find';
 import SetScreen from '@/app/(home)/set/[setNum]/index';
 import { __resetForTests } from '@/lib/found-store';
 
-import { jsonResponse, rawSet, row } from './fixtures';
+import { askedFor, rawSet, row, setReply, unknownSetReply } from './fixtures';
 
 const routes = {
   '(home)/_layout': HomeLayout,
@@ -19,21 +19,15 @@ const routes = {
 const parts = [row('3023', 4, 2), row('3001', 1, 1), row('3001', 1, 1, true)];
 let fetchMock: jest.Mock;
 
-/** Answers like Rebrickable for set 42678-1, and 404 for anything else. */
-function fakeRebrickable(url: string) {
-  if (url.endsWith('/sets/42678-1/')) return Promise.resolve(jsonResponse(200, rawSet));
-  if (url.includes('/sets/42678-1/parts/')) return Promise.resolve(jsonResponse(200, { count: 3, next: null, results: parts }));
-  return Promise.resolve(jsonResponse(404, { detail: 'Not found.' }));
+/** Answers like our server for set 42678-1, and "not found" for anything else. */
+function fakeServer(_url: string, init?: RequestInit) {
+  return Promise.resolve(askedFor(init) === '42678-1' ? setReply(rawSet, parts) : unknownSetReply());
 }
-
-beforeAll(() => {
-  process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = 'test-key';
-});
 
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetForTests();
-  fetchMock = jest.fn(fakeRebrickable);
+  fetchMock = jest.fn(fakeServer);
   globalThis.fetch = fetchMock;
 });
 
@@ -77,9 +71,9 @@ it('an unknown set says so, with no pointless retry button', async () => {
 it('when offline, Try again recovers once the connection is back', async () => {
   fetchMock.mockImplementation(() => Promise.reject(new TypeError('Network request failed')));
   await renderRouter(routes, { initialUrl: '/set/42678-1' });
-  expect(await screen.findByText(/Can't reach Rebrickable/, {}, { timeout: 5000 })).toBeTruthy();
+  expect(await screen.findByText(/Can't reach the server/, {}, { timeout: 5000 })).toBeTruthy();
 
-  fetchMock.mockImplementation(fakeRebrickable);
+  fetchMock.mockImplementation(fakeServer);
   await fireEvent.press(screen.getByText('Try again'));
   expect(await screen.findByText('Part 3023')).toBeTruthy();
 }, 10_000);

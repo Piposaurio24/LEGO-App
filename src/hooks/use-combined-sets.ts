@@ -3,13 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { combineManifests, combinedFound, lineFound, planFound, type CombinedLine, type CombinedManifest, type FoundBySet } from '@/lib/combined';
 import { loadFound, onFoundChange, setFound } from '@/lib/found-store';
 import type { PartLine } from '@/lib/parts';
-import { RebrickableError, type RebrickableErrorKind } from '@/lib/rebrickable';
+import { SetApiError, type SetApiErrorKind } from '@/lib/set-api';
 
 import { loadManifest } from './use-set-manifest';
 
 type Result =
   | { status: 'ready'; manifest: CombinedManifest }
-  | { status: 'error'; kind: RebrickableErrorKind | 'generic'; retryable: boolean };
+  | { status: 'error'; kind: SetApiErrorKind | 'generic'; retryable: boolean };
 
 /**
  * Loads several sets (cached, or fetched once) and merges them into one list.
@@ -33,7 +33,7 @@ export function useCombinedManifest(setNums: string[]) {
       .then((ms) => done({ status: 'ready', manifest: combineManifests(ms) }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        if (e instanceof RebrickableError) done({ status: 'error', kind: e.kind, retryable: e.retryable });
+        if (e instanceof SetApiError) done({ status: 'error', kind: e.kind, retryable: e.retryable });
         else done({ status: 'error', kind: 'generic', retryable: true });
       });
     return () => ctrl.abort();

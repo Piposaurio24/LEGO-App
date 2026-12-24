@@ -9,7 +9,7 @@ import SetScreen from '@/app/(home)/set/[setNum]/index';
 import { __resetForTests } from '@/lib/found-store';
 
 import { __camera } from '../__mocks__/expo-camera';
-import { jsonResponse, rawSet, row } from './fixtures';
+import { rawSet, row, setReply } from './fixtures';
 
 jest.mock('expo-camera', () => jest.requireActual('../__mocks__/expo-camera'));
 
@@ -22,19 +22,11 @@ const routes = {
 
 const parts = [row('3024', 1, 3, false, { name: 'Plate 1 x 1' })];
 
-beforeAll(() => {
-  process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = 'test-key';
-});
-
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetForTests();
   __camera.reset();
-  globalThis.fetch = jest.fn((url: string) =>
-    Promise.resolve(
-      url.includes('/parts/') ? jsonResponse(200, { count: 1, next: null, results: parts }) : jsonResponse(200, rawSet),
-    ),
-  ) as unknown as typeof fetch;
+  globalThis.fetch = jest.fn(() => Promise.resolve(setReply(rawSet, parts))) as unknown as typeof fetch;
 });
 
 async function openFind() {

@@ -1,7 +1,7 @@
 // Fetch a set and its full parts list from the Rebrickable API.
-// Usage: node --env-file=.env scripts/research/test-parts-call.mjs 42678-1
-const KEY = process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY;
-if (!KEY) throw new Error('EXPO_PUBLIC_REBRICKABLE_API_KEY missing: copy .env.example to .env');
+// Usage: node --env-file=supabase/.env scripts/research/test-parts-call.mjs 42678-1
+const KEY = process.env.REBRICKABLE_KEY;
+if (!KEY) throw new Error('REBRICKABLE_KEY missing: copy supabase/.env.example to supabase/.env');
 
 const setNum = process.argv[2] ?? '42678-1';
 const BASE = 'https://rebrickable.com/api/v3/lego';

@@ -42,3 +42,10 @@ export function jsonResponse(status: number, body: unknown, headers: Record<stri
     text: async () => text,
   } as unknown as Response;
 }
+
+/** What the set-manifest function answers for a set it knows, and for one it doesn't. */
+export const setReply = (set: RawSet, parts: RawPartRow[]) => jsonResponse(200, { set, parts });
+export const unknownSetReply = () => jsonResponse(404, { error: 'not-found' });
+
+/** The set number a mocked fetch was asked for. */
+export const askedFor = (init?: RequestInit): string => JSON.parse(String(init?.body)).setNum;

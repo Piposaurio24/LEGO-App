@@ -7,7 +7,7 @@ import FindPartScreen from '@/app/(home)/set/[setNum]/find';
 import SetScreen from '@/app/(home)/set/[setNum]/index';
 import { __resetForTests, loadFound } from '@/lib/found-store';
 
-import { jsonResponse, rawSet, row } from './fixtures';
+import { rawSet, row, setReply } from './fixtures';
 
 const routes = {
   '(home)/_layout': HomeLayout,
@@ -23,20 +23,10 @@ const parts = [
   row('3024', 1, 3, false, { part_cat_id: 14, name: 'Plate 1 x 1' }),
 ];
 
-beforeAll(() => {
-  process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = 'test-key';
-});
-
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetForTests();
-  globalThis.fetch = jest.fn((url: string) =>
-    Promise.resolve(
-      url.includes('/parts/')
-        ? jsonResponse(200, { count: 3, next: null, results: parts })
-        : jsonResponse(200, rawSet),
-    ),
-  ) as unknown as typeof fetch;
+  globalThis.fetch = jest.fn(() => Promise.resolve(setReply(rawSet, parts))) as unknown as typeof fetch;
 });
 
 async function openChecklist() {

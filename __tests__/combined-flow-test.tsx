@@ -9,7 +9,7 @@ import FindPartScreen from '@/app/(home)/set/[setNum]/find';
 import SetScreen from '@/app/(home)/set/[setNum]/index';
 import { __resetForTests, loadFound, setFound } from '@/lib/found-store';
 
-import { jsonResponse, rawSet, row } from './fixtures';
+import { askedFor, rawSet, row, setReply, unknownSetReply } from './fixtures';
 
 const routes = {
   '(home)/_layout': HomeLayout,
@@ -38,20 +38,12 @@ const sets: Record<string, { set: typeof rawSet; parts: ReturnType<typeof row>[]
   },
 };
 
-beforeAll(() => {
-  process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = 'test-key';
-});
-
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetForTests();
-  globalThis.fetch = jest.fn((url: string) => {
-    const hit = Object.entries(sets).find(([n]) => url.includes(`/sets/${n}/`));
-    if (!hit) return Promise.resolve(jsonResponse(404, { detail: 'Not found.' }));
-    const [, s] = hit;
-    return Promise.resolve(
-      url.includes('/parts/') ? jsonResponse(200, { count: s.parts.length, next: null, results: s.parts }) : jsonResponse(200, s.set),
-    );
+  globalThis.fetch = jest.fn((_url: string, init?: RequestInit) => {
+    const hit = sets[askedFor(init)];
+    return Promise.resolve(hit ? setReply(hit.set, hit.parts) : unknownSetReply());
   }) as unknown as typeof fetch;
 });
 
