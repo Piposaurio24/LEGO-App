@@ -481,12 +481,15 @@ STAGES = [
             ("Parts list download and errors", "done", "One line per part and colour; a clear message for each error."),
             ("Saved sets, offline", "done", "A set is downloaded once. Long press removes it."),
             ("Hide the Rebrickable key", "done", "A Supabase function holds the key. A search of the built app finds no key."),
-            ("Barcode table from Brickset", "todo", "A script copies the barcodes into Supabase."),
+            ("Barcode table from Brickset", "done", "18,181 barcodes for 11,817 sets, from 2000 on."),
             ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
         ],
         "details": [
             "<b>Finding:</b> a box barcode does not contain the set number, and Rebrickable has no barcode field. "
             "Brickset has both, but can't be searched by barcode, so its table has to be copied.",
+            "<b>Finding:</b> 60–74% of Brickset's entries from 2008 to 2024 have a barcode, and fewer before that. All figures "
+            "of a surprise minifigure series share one.",
+            "<b>Before launch:</b> get Brickset's written OK. Its page welcomes phone apps but doesn't mention keeping a copy.",
             "<b>Bonus of step 11:</b> each list is kept in Supabase too, so a set is fetched once for all users. In the live test, a set took 3 to 5 seconds the first time and under 1 second after that.",
             "<b>New key:</b> the server uses a new Rebrickable key. Delete the old one, which was in test builds.",
             "<b>Fallback:</b> typing the number always works, so a missing barcode never blocks anyone.",
@@ -496,7 +499,7 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "typing, downloading and saving work on the phone, and the key is on the server. The barcode is left.",
+        "stands": "typing, downloading and saving work on the phone, the key is on the server, and the barcode table is filled. The scan screen is left.",
     },
     {
         "title": "Checklist and extras",
@@ -660,7 +663,7 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Request the Brickset key</b> (12), then add the barcode (13).",
+    "<b>Add the barcode scan screen</b> (step 13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
 
@@ -801,7 +804,7 @@ def story() -> list:
         ["Screen, component, hook", "A page of the app; a reusable piece of a page; a function that gives a page its data."],
         ["SQLite", "A small database inside the phone. Holds the found counts."],
         ["AsyncStorage", "Simple named storage on the phone. Holds the saved sets and the settings."],
-        ["Supabase", "A hosted database. It keeps the Rebrickable key and the shared parts lists, and will hold the barcode table."],
+        ["Supabase", "A hosted database. It keeps the Rebrickable key the shared parts lists and the barcode table."],
         ["Object detection", "Finding things in a picture and drawing a box around each one."],
         ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
         ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone."],
@@ -880,7 +883,11 @@ def story() -> list:
                         "there is an older list, it sends that one.",
                     ]
                 ),
-                P("Only the function can read or write the table. The app's public key is refused.", "small"),
+                P(
+                    f"Only the function can read or write that table. A second table, {code('set_barcodes')}, says which set a box barcode "
+                    f"belongs to. The app can ask it about one barcode at a time ({code('sets_for_barcode')}), but can't list it.",
+                    "small",
+                ),
             ]
         ),
         P("From Rebrickable's rows to one line", "h2"),
@@ -1039,7 +1046,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 250 automated tests, 1 to 2 minutes
+npm test                   # 261 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1064,6 +1071,9 @@ node --env-file=supabase/.env scripts/check-manifest.mts
 # refresh the list of part categories
 node --env-file=supabase/.env scripts/gen-part-categories.mts
 
+# get new barcodes from Brickset, about once a week
+node --env-file=supabase/.env scripts/sync-barcodes.mts
+
 # rank the commonest parts, from Rebrickable's downloads
 python -I scripts/research/analyze_rebrickable.py <folder>
 
@@ -1081,7 +1091,7 @@ python docs/build_guide.py
         table(
             [
                 ["Area", "Examples", "Files in __tests__/"],
-                ["Rules", "Merging rows, counting, filters, sharing pieces between sets", "parts, checklist, combined"],
+                ["Rules", "Merging rows, counting, filters, sharing pieces between sets, barcodes", "parts, checklist, combined, barcodes"],
                 ["Server", "Every error, retries, the saved table, and the app talking to the function", "rebrickable, set-manifest"],
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
                 ["Whole flows", "Type a number, tick parts off, combine sets, camera permission", "sets-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
@@ -1099,7 +1109,7 @@ python docs/build_guide.py
                         ["src/app/", "The screens", "Started"],
                         ["src/components/, src/hooks/", "Pieces of screens, and what feeds them data", "Started"],
                         ["src/lib/", "Rules, storage, the call to our server", "Started"],
-                        ["supabase/", "The server function and its table", "Started"],
+                        ["supabase/", "The server function, and the tables for lists and barcodes", "Started"],
                         ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
                         ["src/data/", "Part category names, written by a script", "Done"],
                         ["data/top50_parts.csv", "The parts the model will learn", "Done"],
