@@ -1,0 +1,1128 @@
+"""Build docs/BrickFinder_project_guide.pdf, the project guide.
+
+    pip install -r docs/requirements.txt
+    python docs/build_guide.py
+
+Draws the figures into docs/figures/ first. Rerun it when the project moves on:
+update PHASES (card status as on the whiteboard, notes), NEXT_ACTIONS and anything
+in the sections that changed. The look follows the SWMM Stormwater Model guide.
+"""
+
+from __future__ import annotations
+
+import csv
+from datetime import date
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    Flowable,
+    Image,
+    KeepTogether,
+    ListFlowable,
+    ListItem,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+from reportlab.platypus.tableofcontents import TableOfContents
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "BrickFinder_project_guide.pdf"
+FIG_DIR = ROOT / "docs" / "figures"
+FIG_SCREENS = FIG_DIR / "guide_screens.png"
+FIG_PARTS = FIG_DIR / "guide_top_parts.png"
+REPO = "https://github.com/Piposaurio24/LEGO-App"
+BOARD = "https://claude.ai/artifact/6HRY1MmetvdzzqMii4dndi"
+
+INK = colors.HexColor("#191919")
+INK_2 = colors.HexColor("#666666")
+RULE = colors.HexColor("#e7e7e7")
+ACCENT = colors.HexColor("#257de0")
+TINT = colors.HexColor("#f3f7fd")
+PLANNED = colors.HexColor("#b5b5b5")
+
+# --- figures ---------------------------------------------------------------
+
+
+def _aspect(path: Path) -> float:
+    """Height over width of an image file, to place it in the guide undistorted."""
+    rows, cols = plt.imread(str(path)).shape[:2]
+    return rows / cols
+
+
+def _box(ax, x, y, w, h, fc, ec="none", r=1.2, **kw):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", fc=fc, ec=ec, **kw))
+
+
+def draw_screens_figure() -> None:
+    """The three main screens, drawn from the code's layout. A drawing, not screenshots."""
+    blue, pale, ink, grey = "#208AEF", "#F0F0F3", "#191919", "#60646C"
+    fig, axes = plt.subplots(1, 3, figsize=(7.4, 4.9), dpi=220)
+    for ax, title in zip(axes, ("1. My sets", "2. Checklist", "3. Find it"), strict=True):
+        ax.set_xlim(-1, 51)
+        ax.set_ylim(-1, 101)
+        ax.axis("off")
+        ax.set_title(title, fontsize=10, fontweight="bold", color=ink, pad=3)
+        _box(ax, 0, 0, 50, 100, "#ffffff", "#999999", r=5, lw=1.2)
+
+    def t(ax, x, y, s, size=6.4, c=ink, **kw):
+        ax.text(x, y, s, fontsize=size, color=c, va="center", **kw)
+
+    a = axes[0]
+    _box(a, 4, 66, 42, 28, pale, r=2.5)
+    t(a, 7, 90, "Set number", fontweight="bold")
+    _box(a, 7, 80, 36, 7, "#ffffff")
+    t(a, 9, 83.4, "e.g. 31058", c=grey)
+    _box(a, 7, 70, 36, 7.5, blue)
+    t(a, 25, 73.6, "Find parts", c="#ffffff", ha="center", fontweight="bold")
+    t(a, 5, 61, "Saved", fontweight="bold")
+    for y, name, sub, f in ((46, "Pet Accessories Van", "42678-1", 0.55), (32, "Music Decor Piano", "31392-1", 0.2)):
+        _box(a, 4, y, 42, 12, pale, r=2)
+        _box(a, 6, y + 2, 9, 8, "#ffffff")
+        t(a, 17, y + 9, name, 5.8)
+        t(a, 17, y + 5.5, sub, 5.4, grey)
+        a.add_patch(Rectangle((17, y + 2), 26, 1.2, color="#E0E1E6"))
+        a.add_patch(Rectangle((17, y + 2), 26 * f, 1.2, color=blue))
+    _box(a, 4, 19, 42, 9, "#ffffff", blue, r=2, lw=0.9)
+    t(a, 25, 23.5, "Sort several sets together", 5.8, blue, ha="center", fontweight="bold")
+    _box(a, 4, 6, 42, 9, "#f8f8fa", r=2)
+    t(a, 25, 10.5, "Scan box barcode (coming soon)", 5.4, "#a0a0a0", ha="center")
+
+    b = axes[1]
+    t(b, 5, 93, "126 / 229", 10, fontweight="bold")
+    t(b, 5, 88.5, "pieces found", 5.6, grey)
+    b.add_patch(Rectangle((5, 84.5), 40, 1.4, color="#E0E1E6"))
+    b.add_patch(Rectangle((5, 84.5), 22, 1.4, color=blue))
+    for x, w, s, on in ((5, 19, "Missing | All", 0), (26, 19.5, "Colour | Type", 0)):
+        _box(b, x, 75.5, w, 6.5, pale)
+        t(b, x + w / 2, 78.7, s, 5.6, ha="center")
+    for x, w, s, on in ((5, 16, "All colours", 1), (22, 11, "Red 4", 0), (34, 12, "Blue 7", 0)):
+        _box(b, x, 66.5, w, 6, blue if on else pale, r=2.8)
+        t(b, x + w / 2, 69.5, s, 5.4, "#ffffff" if on else ink, ha="center")
+    rows = [("Plate 1 x 2", "Red", "#C91A09", "1/4"), ("Brick 1 x 1", "Blue", "#0055BF", "0/2"),
+            ("Tile 1 x 4", "Blue", "#0055BF", "3/5"), ("Plate 2 x 4", "Yellow", "#F2CD37", "0/1")]
+    for i, (n, c, h, q) in enumerate(rows):
+        y = 52 - i * 14.5
+        _box(b, 3, y, 44, 12, pale, r=2)
+        _box(b, 5, y + 2, 8, 8, "#ffffff")
+        b.add_patch(Rectangle((6.5, y + 4.5), 5, 3, color=h))
+        t(b, 15, y + 8, n, 5.8)
+        b.add_patch(Circle((16, y + 4), 1, color=h))
+        t(b, 18, y + 4, c, 5.3, grey)
+        t(b, 29.5, y + 6, q, 5.8, fontweight="bold")
+        for x, s, fc, tc in ((38, "\u2212", "#E0E1E6", ink), (43.6, "+", blue, "#ffffff")):
+            b.add_patch(Circle((x, y + 6), 2.4, color=fc))
+            t(b, x, y + 6, s, 7, tc, ha="center")
+
+    c = axes[2]
+    _box(c, 4, 80, 42, 15, pale, r=2.5)
+    _box(c, 6, 82, 11, 11, "#ffffff")
+    c.add_patch(Rectangle((8, 86), 7, 3.5, color="#C91A09"))
+    t(c, 19, 91.5, "Looking for", 5.4, grey)
+    t(c, 19, 87.5, "Plate 1 x 2", 6.2, fontweight="bold")
+    t(c, 19, 83.7, "Red \u00b7 need 4", 5.4, grey)
+    _box(c, 4, 34, 42, 43, "#3b3f45", r=3)
+    pile = [(8, 40, 7, 4, "#0055BF", 12), (19, 38, 6, 4, "#F2CD37", -20), (32, 41, 7, 3.5, "#C91A09", 15),
+            (10, 53, 6, 3.5, "#C91A09", -8), (24, 50, 8, 4, "#237841", 25), (36, 55, 5, 5, "#F4F4F4", 10),
+            (17, 62, 7, 4, "#0055BF", -30), (31, 63, 6, 4, "#F2CD37", 5)]
+    for x, y, w, h, col, ang in pile:
+        c.add_patch(Rectangle((x, y), w, h, angle=ang, color=col))
+    for x, y in ((29.5, 39.5), (8.5, 50.5)):
+        c.add_patch(Rectangle((x, y), 10.5, 8, fill=False, ec="#7CFC9A", lw=1.4, ls=(0, (3, 2))))
+    t(c, 25, 73.5, "Look for Red", 5.6, "#ffffff", ha="center")
+    t(c, 25, 24.5, "\u2212     1 / 4     +", 9, ha="center", fontweight="bold")
+    _box(c, 4, 9, 42, 8.5, blue)
+    t(c, 25, 13.2, "Mark all found", c="#ffffff", ha="center", fontweight="bold")
+    fig.tight_layout(w_pad=0.8)
+    fig.savefig(FIG_SCREENS)
+    plt.close(fig)
+
+
+def draw_parts_figure() -> None:
+    """The commonest parts, and how much of each test set the top 50 cover."""
+    with open(ROOT / "data" / "top50_parts.csv", encoding="utf-8") as f:
+        parts = list(csv.DictReader(f))[:15]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 3.5), dpi=220, width_ratios=[1.35, 1])
+    names = [p["name"].split(" (")[0].split(" [")[0].replace(" with Groove and Inside Stud Holder", "") for p in parts]
+    names = [n if len(n) < 36 else n[:34] + "\u2026" for n in names]
+    vals = [int(p["sets_2022_2026"]) for p in parts]
+    a.barh(names[::-1], vals[::-1], color="#257de0", height=0.66)
+    for i, v in enumerate(vals[::-1]):
+        a.text(v + 30, i, f"{v:,}", va="center", fontsize=6.5, color="#666666")
+    a.set_xlim(0, 2900)
+    a.set_title("Sets that contain the part (of 4,089)", fontsize=8.5, fontweight="bold", loc="left")
+    sets = [("Pet Accessories Van\n229 pieces", 53), ("Music Decor Piano\n485 pieces", 60), ("Creative Bricks\n820 pieces", 94)]
+    b.barh([s for s, _ in sets][::-1], [100] * 3, color="#ececec", height=0.45)
+    b.barh([s for s, _ in sets][::-1], [v for _, v in sets][::-1], color="#257de0", height=0.45)
+    for i, (_, v) in enumerate(sets[::-1]):
+        b.text(v - 3, i, f"{v}%", va="center", ha="right", fontsize=8, color="#ffffff", fontweight="bold")
+    b.set_title("Pieces the top 50 cover", fontsize=8.5, fontweight="bold", loc="left")
+    for ax in (a, b):
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.set_xticks([])
+        ax.tick_params(length=0, labelsize=7, colors="#191919")
+    fig.tight_layout(w_pad=1.2)
+    fig.savefig(FIG_PARTS)
+    plt.close(fig)
+
+
+# --- fonts and styles ------------------------------------------------------
+
+
+def _register_fonts() -> tuple[str, str, str]:
+    fonts = Path("C:/Windows/Fonts")
+    faces = {"Sans": "segoeui.ttf", "Sans-Bold": "segoeuib.ttf", "Sans-Italic": "segoeuii.ttf"}
+    if all((fonts / f).exists() for f in faces.values()):
+        for name, f in faces.items():
+            pdfmetrics.registerFont(TTFont(name, str(fonts / f)))
+        pdfmetrics.registerFontFamily(
+            "Sans", normal="Sans", bold="Sans-Bold", italic="Sans-Italic", boldItalic="Sans-Bold"
+        )
+        return "Sans", "Sans-Bold", "Sans-Italic"
+    return "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
+
+
+REG, BOLD, ITAL = _register_fonts()
+
+S = {
+    "title": ParagraphStyle("title", fontName=BOLD, fontSize=26, leading=32, textColor=INK, spaceAfter=10),
+    "subtitle": ParagraphStyle("subtitle", fontName=REG, fontSize=13, leading=18, textColor=INK_2, spaceAfter=4),
+    "h1": ParagraphStyle(
+        keepWithNext=1, name="h1", fontName=BOLD, fontSize=17, leading=22, textColor=INK, spaceBefore=6, spaceAfter=8
+    ),
+    "h2": ParagraphStyle(
+        "h2", fontName=BOLD, fontSize=12.5, leading=17, textColor=INK, spaceBefore=10, spaceAfter=4, keepWithNext=1
+    ),
+    "stage": ParagraphStyle(
+        "stage", fontName=BOLD, fontSize=14, leading=19, textColor=INK, spaceBefore=14, spaceAfter=8
+    ),
+    "body": ParagraphStyle("body", fontName=REG, fontSize=10.5, leading=15, textColor=INK, spaceAfter=6),
+    "small": ParagraphStyle("small", fontName=REG, fontSize=9, leading=12.5, textColor=INK_2, spaceAfter=4),
+    "cell": ParagraphStyle("cell", fontName=REG, fontSize=9, leading=12, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName=BOLD, fontSize=9, leading=12, textColor=INK),
+    "box": ParagraphStyle("box", fontName=REG, fontSize=8.3, leading=10.5, textColor=INK, alignment=TA_CENTER),
+    "boxb": ParagraphStyle("boxb", fontName=BOLD, fontSize=9.3, leading=12, textColor=INK, alignment=TA_CENTER),
+    "eq": ParagraphStyle("eq", fontName=REG, fontSize=10.5, leading=16, textColor=INK, leftIndent=24, spaceAfter=6),
+    "code": ParagraphStyle(
+        "code",
+        fontName="Courier",
+        fontSize=8.8,
+        leading=12,
+        textColor=INK,
+        leftIndent=8,
+        backColor=colors.HexColor("#f5f5f5"),
+        borderPadding=(6, 6, 6, 6),
+        spaceBefore=4,
+        spaceAfter=10,
+    ),
+}
+
+
+INDEX_LEVEL = {"h1": 0, "h2": 1, "step": 1}
+
+
+class Heading(Paragraph):
+    """A heading that adds itself to the contents page and to the PDF viewer's bookmarks when it is drawn."""
+
+    def __init__(self, text: str, style: str):
+        super().__init__(text, S["h2" if style == "step" else style])
+        self.level = INDEX_LEVEL[style]
+        self.entry = text
+
+    def draw(self) -> None:
+        key = "".join(c if c.isalnum() else "-" for c in self.entry)
+        self.canv.bookmarkHorizontal(key, 0, self.height + 12)
+        self.canv.addOutlineEntry(self.entry, key, self.level, closed=self.level > 0)
+        self.canv._doctemplate.notify("TOCEntry", (self.level, self.entry, self.canv.getPageNumber(), key))
+        super().draw()
+
+
+def P(text: str, style: str = "body") -> Paragraph:
+    return Heading(text, style) if style in INDEX_LEVEL else Paragraph(text, S[style])
+
+
+def contents() -> list:
+    """The clickable index. Its page numbers come from the headings, so the guide is built more than once."""
+    toc = TableOfContents()
+    toc.dotsMinLevel = 0
+    toc.tableStyle = TableStyle(
+        [(f"{side}PADDING", (0, 0), (-1, -1), 0) for side in ("LEFT", "RIGHT", "TOP", "BOTTOM")]
+    )
+    toc.levelStyles = [
+        ParagraphStyle("toc0", fontName=BOLD, fontSize=10.5, leading=14, textColor=INK, spaceBefore=6),
+        ParagraphStyle("toc1", fontName=REG, fontSize=9.5, leading=14.5, textColor=INK, leftIndent=14),
+        ParagraphStyle("toc2", fontName=REG, fontSize=9.5, leading=14.5, textColor=INK_2, leftIndent=28),
+    ]
+    return [Anchor(), Paragraph("Contents", S["h1"]), P("Click a line to go to it.", "small"), toc, PageBreak()]
+
+
+class Anchor(Flowable):
+    """Marks the contents page, for the link at the foot of every page."""
+
+    def wrap(self, *_) -> tuple[float, float]:
+        return 0, 0
+
+    def draw(self) -> None:
+        self.canv.bookmarkHorizontal("contents", 0, 40)
+        self.canv.addOutlineEntry("Contents", "contents", 0)
+
+
+def code(text: str) -> str:
+    return f"<font face='Courier'>{text}</font>"
+
+
+def bullets(items: list[str], style: str = "body") -> ListFlowable:
+    return ListFlowable(
+        [ListItem(P(i, style), leftIndent=12, bulletColor=INK_2) for i in items],
+        bulletType="bullet",
+        start="•",
+        leftIndent=12,
+        bulletFontName=REG,
+        bulletFontSize=9,
+    )
+
+
+def table(rows: list[list[str]], widths: list[float], header: bool = True) -> Table:
+    data = [[P(c, "cellb" if (header and r == 0) else "cell") for c in row] for r, row in enumerate(rows)]
+    t = Table(data, colWidths=widths, repeatRows=1 if header else 0)
+    style = [
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.5, RULE),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+    ]
+    if header:
+        style += [("LINEBELOW", (0, 0), (-1, 0), 1, INK_2)]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def callout(text: str) -> Table:
+    t = Table([[P(text, "body")]], colWidths=[6.5 * inch])
+    t.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), TINT),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    return t
+
+
+STATUS = {
+    "done": ("Done", ACCENT, "#257de0"),
+    "progress": ("In progress", colors.HexColor("#8fbaf0"), "#257de0"),
+    "planned": ("Planned", PLANNED, "#888888"),
+}
+
+
+def step(number: int, title: str, status: str, what: str, details: list[str]) -> list:
+    label, badge, label_color = STATUS[status]
+    head = Table(
+        [
+            [
+                P(f"<font color='#ffffff'><b>{number}</b></font>", "boxb"),
+                Heading(f"{number}. {title}", "step"),
+                P(f"<font color='{label_color}'>{label}</font>", "small"),
+            ]
+        ],
+        colWidths=[0.36 * inch, 5.29 * inch, 0.85 * inch],
+    )
+    head.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (0, 0), badge),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (1, 0), (1, 0), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]
+        )
+    )
+    return [KeepTogether([head, Spacer(1, 4), P(what), bullets(details)]), Spacer(1, 6)]
+
+
+def checkpoint(title: str, items: list[str], status: str) -> list:
+    """A phase's gray checkpoint: what should be true before it is finished."""
+    body = [P(f"<b>{title}</b>", "cell"), bullets(items, "cell"), P(status, "small")]
+    t = Table([[body]], colWidths=[6.5 * inch])
+    t.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f2f2")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    return [KeepTogether([t]), Spacer(1, 14)]
+
+
+def listing(text: str) -> Paragraph:
+    """A code block; keeps line breaks and indentation."""
+    safe = text.strip("\n").replace("&", "&amp;").replace("<", "&lt;").replace(" ", "&nbsp;").replace("\n", "<br/>")
+    return Paragraph(safe, S["code"])
+
+
+def flow_diagram() -> Table:
+    boxes = [  # (name, description, built yet?)
+        ("Set number", "Typed on<br/>My sets", True),
+        ("Fetch", "Rebrickable:<br/>set + parts", True),
+        ("Parse", "One line per<br/>part + colour", True),
+        ("Save", "On the phone,<br/>works offline", True),
+        ("Checklist", "Tick off what<br/>you find", True),
+        ("Spot it", "Camera boxes<br/>the part", False),
+    ]
+    row = []
+    for i, (name, desc, _) in enumerate(boxes):
+        row.append([P(name, "boxb"), P(desc, "box")])
+        if i < len(boxes) - 1:
+            row.append(P("<font size='14' color='#666666'>→</font>", "boxb"))
+    widths = [0.2 * inch if i % 2 else 0.92 * inch for i in range(len(row))]
+    t = Table([row], colWidths=widths, rowHeights=[0.8 * inch])
+    style = [
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+    ]
+    for j, (_, _, built) in enumerate(boxes):
+        i = 2 * j
+        style += [
+            ("BOX", (i, 0), (i, 0), 1.2 if built else 0.8, ACCENT if built else INK_2),
+            ("BACKGROUND", (i, 0), (i, 0), TINT if built else colors.HexColor("#fafafa")),
+        ]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def _footer(canvas, doc):
+    canvas.saveState()
+    canvas.setFont(REG, 8.5)
+    canvas.setFillColor(INK_2)
+    canvas.drawString(inch, 0.6 * inch, "BrickFinder · project guide")
+    canvas.drawRightString(letter[0] - inch, 0.6 * inch, f"Page {doc.page}")
+    if doc.page > 1:
+        canvas.setFillColor(ACCENT)
+        canvas.drawCentredString(letter[0] / 2, 0.6 * inch, "Contents")
+        box = (letter[0] / 2 - 30, 0.6 * inch - 6, letter[0] / 2 + 30, 0.6 * inch + 12)
+        canvas.linkAbsolute("Contents", "contents", box)
+    canvas.restoreState()
+
+
+# --- the build log -----------------------------------------------------------
+# The whiteboard's 8 phases and their cards. Card: (name, status, note). Status is the
+# card's column on the board: "done" (Complete), "testing" (Testing) or "todo" (Ice Box);
+# "open" is a question in the Emergency column. Move them here when they move there.
+
+CARD_STATUS = {
+    "done": ("Complete", "#257de0"),
+    "testing": ("Testing", "#257de0"),
+    "todo": ("To do", "#888888"),
+    "open": ("Open question", "#c4472b"),
+}
+
+PHASES = [
+    {
+        "title": "Setup and research",
+        "status": "progress",
+        "what": "Create the app, get access to the parts data, and find out whether the idea is feasible before building it.",
+        "cards": [
+            ("Git repo + project", "done", "Expo project, with keys kept out of Git."),
+            ("Study BrickRecognizer", "done", "The service is really called Brickognize. See docs/research/brickognize.md."),
+            ("Pick 3 test sets", "done", "42678, 31392 and 11045: an easy to hard ladder."),
+            ("Rebrickable API key", "done", "Free key, stored in .env."),
+            ("Test a set's parts call", "done", "Two calls, about 2 seconds a set."),
+            ("Supabase project", "done", "Created, with its keys in .env. Nothing in the app uses it yet."),
+            ("Install Expo + Hello World", "testing", "Replaced by the real screens since."),
+            ("Sketch 3 core screens", "testing", "On the whiteboard: My sets, checklist, Find it."),
+            ("Barcode lookup source?", "testing", "Answer: Brickset. See phase 2."),
+        ],
+        "details": [
+            "<b>Finding:</b> Brickognize identifies one part per photo. It can't find a chosen part in a pile, so "
+            "BrickFinder needs its own model. It could still power a later “What is this piece?” feature, if its terms allow.",
+            "<b>Finding:</b> a 2023 paper on the same problem trained on computer-made pictures plus only 20 real photos "
+            "and got 91% on messy real photos. Real photos alone gave 4%. This shapes phase 4.",
+            "<b>Finding:</b> the piece count on the box can differ from the parts list (237 against 229 for the van), so the "
+            "app always shows the parts list's own total.",
+        ],
+        "checkpoint": ["The three research cards are answered in writing", "The first screen has been seen on a phone"],
+        "stands": "the research is written; three cards are still in Testing.",
+    },
+    {
+        "title": "Set registry",
+        "status": "progress",
+        "what": "Turn the number on a box into a full parts list, and keep it on the phone.",
+        "cards": [
+            ("Manual set # entry", "testing", "Accepts 31058, 31058-1 and stray spaces."),
+            ("Fetch parts manifest", "testing", "Follows every page of results and includes minifig parts."),
+            ("Parse parts + colors", "testing", "One line per part and colour, spares kept apart."),
+            ("API error handling", "testing", "Seven named errors, each with its own message."),
+            ("Cache set locally", "testing", "A set is downloaded once."),
+            ("Saved sets list", "testing", "Newest first, with progress. Long press removes a set."),
+            ("Barcode scan screen", "todo", "The home screen shows a “coming soon” card."),
+            ("Barcode to set number", "todo", "Needs a table of barcodes."),
+        ],
+        "details": [
+            "<b>Finding:</b> a box barcode does not contain the set number, and Rebrickable has no barcode field. "
+            "Something has to translate one into the other.",
+            "<b>Recommended:</b> copy Brickset's barcodes into a Supabase table with a script, refresh it weekly, and let "
+            "the app look codes up there. Brickset can't be searched by barcode directly.",
+            "<b>Fallback:</b> typing the number always works, so a missing barcode never blocks anyone.",
+            "<b>Needed first:</b> a free Brickset API key, a read of its terms, and a check that the test sets have barcodes.",
+        ],
+        "checkpoint": ["All three test sets open by number", "They reopen in flight mode", "Scanning a box opens the right set"],
+        "stands": "everything but the barcode is built.",
+    },
+    {
+        "title": "Parts checklist",
+        "status": "progress",
+        "what": "The working heart of today's app: a list of what the build needs, ticked off piece by piece.",
+        "cards": [
+            ("Part list + thumbnails", "testing", "A “?” stands in for a missing picture."),
+            ("Found / qty counter", "testing", "+ and − on every row, never above what is needed."),
+            ("Filter missing / color", "testing", "Finished lines leave the Missing view."),
+            ("Sort by category", "testing", "Uses Rebrickable's part categories."),
+            ("Progress bar", "testing", "On the checklist and on My sets."),
+            ("Save state (SQLite)", "testing", "Every tap is saved."),
+            ("“Can't find” opens camera", "testing", "Tapping a row opens Find it."),
+        ],
+        "details": [
+            "<b>Decided:</b> counts live in SQLite, because they change on every tap. Set lists change rarely and stay in "
+            "simpler storage.",
+            "<b>Decided:</b> the screen changes first and saves afterwards, so tapping always feels instant.",
+            "<b>Pitfall handled:</b> with quick taps, an older save finishing late could overwrite a newer count. The app "
+            "ignores reloads while its own saves are still under way.",
+        ],
+        "checkpoint": ["A whole set sorted using only the app", "Counts survive closing and reopening it"],
+        "stands": "all seven cards are built and in Testing.",
+    },
+    {
+        "title": "Vision dataset",
+        "status": "progress",
+        "what": "Make the labelled pictures the model will learn from.",
+        "cards": [
+            ("Pick top 50 parts", "done", "In data/top50_parts.csv, from 4,089 recent sets."),
+            ("Photo rig + white mat", "todo", "Plain background and steady light: 98.7% in the paper, against 91%."),
+            ("Shoot pile photos", "todo", "About 20 real photos, not hundreds."),
+            ("Label in Roboflow", "todo", "Draw a box around each known part."),
+            ("Synthetic renders (LDraw)", "todo", "The main source: labels come free."),
+            ("Augment light + angle", "todo", "Vary the pictures so the model copes with real rooms."),
+            ("Train / val / test split", "todo", "Keep real photos the model never sees, for an honest score."),
+        ],
+        "details": [
+            "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked in a separate step, which keeps the model at "
+            "50 classes instead of thousands.",
+            "<b>Suggested:</b> start with 5 to 10 parts, go all the way to a tested model, and only then do all 50. "
+            "It shows early whether the idea works.",
+            "<b>Tip:</b> set 11045 is 94% top-50 parts, which makes it the one to photograph.",
+        ],
+        "checkpoint": ["Rendered pictures with correct labels", "About 20 labelled real photos", "Test photos set aside"],
+        "stands": "the parts are chosen; no pictures exist yet.",
+    },
+    {
+        "title": "Model training",
+        "status": "planned",
+        "what": "Teach a model to find those parts, and measure how well it does.",
+        "cards": [
+            ("Baseline YOLOv8n", "todo", "Small and quick enough for a phone."),
+            ("mAP per part", "todo", "A score for every part, to see which ones fail."),
+            ("Color check stage", "todo", "Compare the colour inside each box with the one wanted."),
+            ("Fix look-alike parts", "todo", "Plates 1x6 and 1x8 differ only in length."),
+            ("Export TFLite / CoreML", "todo", "The formats Android and iPhone run."),
+            ("Hosted inference API", "todo", "The alternative: run the model on a server."),
+            ("Overlapping pile accuracy", "open", "The known weak spot of this method."),
+        ],
+        "details": [
+            "<b>Look-alikes:</b> use the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse.",
+            "<b>Overlap:</b> the paper left overlapping bricks out, so deep piles are untested. The app already asks people to "
+            "spread the pieces in one layer.",
+            "<b>Decide:</b> on the phone or on a server. On the phone works offline and keeps pictures private. A server is "
+            "easier to update, but needs a connection and costs money to run.",
+            "<b>Check before release:</b> the licence of the YOLOv8 code, because the app is meant to be sold.",
+        ],
+        "checkpoint": ["A score per part on real photos", "A decision on phone or server", "One-layer piles work well enough to help"],
+        "stands": "not started.",
+    },
+    {
+        "title": "Camera scanner",
+        "status": "progress",
+        "what": "Point the phone at the pile and see a box around the part.",
+        "cards": [
+            ("Live camera view", "testing", "Preview, light, permission and error handling."),
+            ("Send frame every 500 ms", "todo", "Two looks a second are plenty and save battery."),
+            ("Filter to target part", "todo", "Drop every detection but the wanted one."),
+            ("Draw box overlay", "todo", "On top of the live picture."),
+            ("Haptic + sound on hit", "todo", "A buzz when the part is in view."),
+            ("Mark found from scan", "todo", "Count it without leaving the camera."),
+            ("Low-light warning", "todo", "Suggest the light when the picture is dark."),
+        ],
+        "details": [
+            f"<b>Where it goes:</b> {code('src/components/camera-finder.tsx')} was written for detection to plug into. The rest of "
+            "Find it doesn't need to change.",
+            "<b>Decided:</b> only one preview runs at a time. It stops, and the light goes off, when you leave the screen.",
+            "<b>Depends on phase 5:</b> all six remaining cards need the model, except the low-light warning.",
+        ],
+        "checkpoint": ["The box lands on the right part", "Finding a part is faster than by eye"],
+        "stands": "the camera view is built; nothing is detected yet.",
+    },
+    {
+        "title": "Polish and offline",
+        "status": "progress",
+        "what": "Make it pleasant, accessible and dependable. Most of this was done early.",
+        "cards": [
+            ("Spanish + English", "testing", "Follows the phone, or chosen in Settings."),
+            ("Color-blind mode", "testing", "Letter codes on every colour, finished lines struck through."),
+            ("Onboarding flow", "testing", "Three cards on first launch, which can be skipped."),
+            ("Offline parts cache", "testing", "Pictures are saved with the set."),
+            ("Several sets at once", "testing", "One list for a mixed pile."),
+            ("Speed + battery check", "todo", "Worth doing once the camera detects."),
+        ],
+        "details": [
+            "<b>Part and colour names stay in English</b> in the Spanish version, because Rebrickable only has them in English.",
+            "<b>Pitfall handled:</b> iPhones discard saved pictures not seen for a week. The app refreshes them each time a set is opened.",
+        ],
+        "checkpoint": ["Both languages read through by a person", "A colour-blind user has tried it", "Battery use measured while scanning"],
+        "stands": "five of six cards are built and in Testing.",
+    },
+    {
+        "title": "Beta and launch",
+        "status": "planned",
+        "what": "Put it in other people's hands, learn, and publish.",
+        "cards": [
+            ("TestFlight build", "todo", "Apple's beta channel. Needs a paid developer account."),
+            ("Play internal test", "todo", "The same on Android."),
+            ("Recruit r/lego testers", "todo", "People with real piles."),
+            ("Time-to-find metric", "todo", "Seconds to find a part, with and without the camera."),
+            ("Fix top bugs", "todo", ""),
+            ("Store listing + icon", "todo", "The main icon is still Expo's default."),
+            ("Pro unlock $4.99", "todo", "No payment code exists yet."),
+            ("Public launch", "todo", ""),
+            ("Can't use “LEGO” in name", "open", "It is a trademark. “BrickFinder” avoids it."),
+        ],
+        "details": [
+            "<b>Not on the board, but needed:</b> the Rebrickable key moved out of the app (section 6), a privacy policy, "
+            f"a build configuration ({code('eas.json')}), and an Android package name in {code('app.json')}.",
+            "<b>Also check</b> that Rebrickable's and Brickset's terms allow a paid app.",
+        ],
+        "checkpoint": ["No secrets inside the app", "Testers find parts faster with the camera", "Both store listings approved"],
+        "stands": "not started.",
+    },
+]
+
+NEXT_ACTIONS = [
+    "<b>Test the 22 cards in the Testing column</b> on a phone, with one of the three test sets, and move them to Complete.",
+    "<b>Try detection on a small scale</b> (phases 4 and 5): 5 to 10 parts, computer-made pictures, about 20 real photos. "
+    "It is the riskiest part of the project and everything in phase 6 waits for it.",
+    "<b>Request a Brickset API key</b>, so barcode scanning can go ahead in the meantime.",
+]
+
+
+def phase_cards(cards: list[tuple[str, str, str]]) -> Table:
+    rows = [["Card", "Status", "Notes"]]
+    for name, status, note in cards:
+        label, color = CARD_STATUS[status]
+        rows.append([name, f"<font color='{color}'>{label}</font>", note])
+    return table(rows, [2.0 * inch, 1.0 * inch, 3.5 * inch])
+
+
+def progress_table() -> Table:
+    rows = [["Phase", "Complete", "Testing", "To do", "Cards"]]
+    total = dict.fromkeys(("done", "testing", "todo"), 0)
+    for n, ph in enumerate(PHASES, 1):
+        k = {s: sum(1 for c in ph["cards"] if c[1] == s) for s in total}
+        # the barcode question sits in Testing but isn't one of the board's 57 cards; it is counted here
+        rows.append([f"{n}. {ph['title']}", *(str(k[s] or "–") for s in total), str(sum(k.values()))])
+        for s in total:
+            total[s] += k[s]
+    rows.append(["<b>All</b>", *(f"<b>{v}</b>" for v in total.values()), f"<b>{sum(total.values())}</b>"])
+    return table(rows, [2.9 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch])
+
+
+# --- the document ------------------------------------------------------------
+
+
+def story() -> list:
+    cards = [c for ph in PHASES for c in ph["cards"]]
+    done, testing, todo = (sum(1 for c in cards if c[1] == s) for s in ("done", "testing", "todo"))
+    today = date.today()
+    s: list = []
+
+    # Cover
+    s += [
+        Spacer(1, 0.4 * inch),
+        P("BrickFinder", "title"),
+        P("A guide to what the app does, why, and how it is built", "subtitle"),
+        P(
+            f"Status: in progress · {done} cards done, {testing} in testing, {todo} to do · "
+            f"{today:%b} {today.day}, {today.year}",
+            "subtitle",
+        ),
+        P(f"Code: <link href='{REPO}' color='#257de0'>{REPO}</link>", "subtitle"),
+        P(f"Plan: <link href='{BOARD}' color='#257de0'>BrickFinder App Board</link> (whiteboard)", "subtitle"),
+        Spacer(1, 0.25 * inch),
+        Image(str(FIG_SCREENS), width=6.4 * inch, height=6.4 * inch * _aspect(FIG_SCREENS)),
+        P(
+            "The three main screens, drawn from the app's layout (not screenshots; the counts are made up). Everything "
+            "shown works today except the dashed boxes on the pile: spotting the part is still to be built.",
+            "small",
+        ),
+        PageBreak(),
+    ]
+
+    s += contents()
+
+    # Where it stands
+    s += [
+        P("Where the project stands", "h1"),
+        callout(
+            "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number, "
+            "get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
+            "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
+            "piece of work left. There is no training data and no model so far."
+        ),
+        Spacer(1, 6),
+        P("Progress by phase", "h2"),
+        progress_table(),
+        Spacer(1, 4),
+        P(
+            "Counted from the whiteboard's columns. “Testing” means the code is written and the card is waiting to be "
+            "confirmed. Two open questions, overlapping piles and the LEGO trademark, are not counted.",
+            "small",
+        ),
+        P("What to do next", "h2"),
+        bullets(NEXT_ACTIONS),
+        P("Decisions made", "h2"),
+        bullets(
+            [
+                "<b>Rebrickable supplies the parts lists.</b> It is free and has every part, colour and picture.",
+                "<b>Offline first.</b> A set is downloaded once and then lives on the phone.",
+                "<b>The model learns shapes, not colours.</b> 50 shapes cover 53–94% of the pieces in the test sets.",
+                "<b>Computer-made pictures do most of the training,</b> with a small number of real photos.",
+                "<b>One codebase for iPhone and Android,</b> with Expo. iPhone comes first.",
+            ]
+        ),
+        PageBreak(),
+    ]
+
+    # 1. Objective
+    s += [
+        P("1. What this project is for", "h1"),
+        P(
+            "Building an old set from a mixed box of bricks is mostly searching. You know which piece you need. It is "
+            "somewhere in the pile, and finding it takes far longer than placing it. BrickFinder answers two questions: "
+            "<b>which pieces am I still missing, and where in this pile is the one I need?</b>"
+        ),
+        bullets(
+            [
+                "<b>Which pieces?</b> Type the set number and the app lists every part, with its picture, colour and "
+                "quantity. Tap + as you find them. <i>This works today.</i>",
+                "<b>Where is it?</b> Tap a part you can't find, hold the phone over the pile, and the app draws a box around "
+                "it. <i>This is planned.</i>",
+            ]
+        ),
+        P("Who it is for", "h2"),
+        P(
+            "People rebuilding sets from mixed boxes: parents, collectors, and anyone who bought a second-hand lot. That is "
+            "why it can combine several sets into one list, works without internet, and has a colour-blind mode. "
+            "Telling colours apart is half the task."
+        ),
+        P("What finished looks like", "h2"),
+        callout(
+            "Someone types or scans a set, spreads the pile in one layer, and finds a missing part faster with the camera "
+            "than by eye. The app is on the App Store and Google Play, with a $4.99 Pro unlock."
+        ),
+        PageBreak(),
+    ]
+
+    # 2. Key terms
+    terms = [
+        ["Term", "Meaning"],
+        ["Set, set number", "A boxed product, such as 42678. Rebrickable adds a version, “-1” for nearly every set: 42678-1."],
+        ["Part, part number", "One shape of piece, whatever its colour. Plate 1 x 2 is part 3023."],
+        ["Line", "One row of the checklist: one part in one colour, with how many the build needs."],
+        ["Manifest", "The app's word for a set's full parts list, cleaned up and ready to show."],
+        ["Spare", "An extra small piece packed in the box. The build doesn't need it, so it isn't counted."],
+        ["Minifig", "A small figure. Its pieces come in the same bags, so the list includes them."],
+        ["Rebrickable", "A free public database of sets and parts. The source of every parts list."],
+        ["Brickset", "Another set database. It has the barcodes that Rebrickable lacks."],
+        ["API, API key", "A way for programs to ask a service for data; the password that identifies the program asking."],
+        ["Expo, React Native", "The tools the app is written with. One codebase in TypeScript becomes an iPhone and an Android app."],
+        ["Screen, component, hook", "A page of the app; a reusable piece of a page; a function that gives a page its data."],
+        ["SQLite", "A small database inside the phone. Holds the found counts."],
+        ["AsyncStorage", "Simple named storage on the phone. Holds the saved sets and the settings."],
+        ["Supabase", "A hosted database. Meant for the barcode table and for keeping the Rebrickable key safe."],
+        ["Object detection", "Finding things in a picture and drawing a box around each one."],
+        ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
+        ["YOLOv8n", "A small, fast detection model that suits phones."],
+        ["Class", "One kind of thing the model can recognise. Here, one part shape."],
+        ["Synthetic render", "A picture made by a computer from a 3D model. The computer knows where every brick is, so it needs no labelling by hand."],
+        ["LDraw", "A free library of 3D brick models."],
+        ["mAP", "Mean average precision, the usual score for detection. Higher is better."],
+        ["TFLite, CoreML", "The model formats used by Android and iPhone."],
+        ["EAS, TestFlight", "Expo's service for building the app; Apple's channel for beta testers."],
+    ]
+    s += [P("2. Terms used in this guide", "h1"), table(terms, [1.75 * inch, 4.75 * inch]), PageBreak()]
+
+    # 3. How it works
+    s += [
+        P("3. How the app works", "h1"),
+        P("A set number goes in on the left and turns into a checklist. Blue boxes are built."),
+        Spacer(1, 4),
+        flow_diagram(),
+        Spacer(1, 10),
+        table(
+            [
+                ["Step", "What happens", "Code (in src/)"],
+                ["Set number", "“ 31058 - 1” is tidied into 31058-1. Anything that can't be a set number is refused with a hint.", "app/(home)/index.tsx<br/>lib/parts.ts"],
+                ["Fetch", "Two requests to Rebrickable at the same time: the set, and its parts.", "lib/rebrickable.ts"],
+                ["Parse", "Repeated rows are merged into one line per part and colour. Spares are kept apart.", "lib/parts.ts"],
+                ["Save", "The list is stored on the phone and its pictures are downloaded in the background.", "lib/set-store.ts<br/>lib/offline-images.ts"],
+                ["Checklist", "Filter, group, count. Every tap is saved.", "components/checklist-view.tsx<br/>lib/checklist.ts<br/>lib/found-store.ts"],
+                ["Spot it", "Today: a live camera view with a light. Planned: boxes on the part.", "components/camera-finder.tsx"],
+            ],
+            [0.95 * inch, 3.35 * inch, 2.2 * inch],
+        ),
+        Spacer(1, 8),
+        P("How the code is organised", "h2"),
+        P("The code is in layers, and each layer only uses the ones below it:"),
+        bullets(
+            [
+                f"<b>Screens</b> ({code('src/app/')}) are thin. Each file is a page, and its path is its address. They pick "
+                "the data and hand it to a component.",
+                f"<b>Components</b> ({code('src/components/')}) draw things. The checklist and Find it are each written once "
+                "and shared by the single-set and several-sets screens.",
+                f"<b>Hooks</b> ({code('src/hooks/')}) connect the two: they load data, keep it current and report loading or errors.",
+                f"<b>Library</b> ({code('src/lib/')}) holds the rules and the storage. The counting and merging rules know "
+                "nothing about screens, which makes them easy to test.",
+            ]
+        ),
+        KeepTogether(
+            [
+                P("The screens", "h2"),
+                table(
+                    [
+                        ["Address", "Screen", "What you can do"],
+                        ["/", "My sets", "Type a number, reopen or remove a saved set, pick sets to combine"],
+                        ["/set/42678-1", "Checklist", "Count pieces, filter by missing or colour, group by colour or type"],
+                        ["/set/42678-1/find", "Find it", "See one part, use the camera, count it or mark all found"],
+                        ["/combo?sets=…", "Several sets", "The same checklist for a mixed pile"],
+                        ["/combo/find?sets=…", "Find it, several sets", "The same, plus which sets need the part"],
+                        ["/settings", "Settings", "Language, colour-blind mode, show the intro again"],
+                    ],
+                    [1.6 * inch, 1.5 * inch, 3.4 * inch],
+                ),
+            ]
+        ),
+        P("From Rebrickable's rows to one line", "h2"),
+        P(
+            "Rebrickable can list the same part several times: once for the build, once as a spare, once inside a minifig. "
+            f"{code('parseManifest')} gives every part and colour a key, such as {code('3023:4')} (part 3023 in colour 4), and "
+            "adds up the rows that share it. An invented example:"
+        ),
+        table(
+            [
+                ["Rebrickable sends", "Quantity", "Spare?", "The checklist shows"],
+                ["3023, red", "4", "No", "Plate 1 x 2, red: need 4 (+1 spare)"],
+                ["3023, red", "1", "Yes", "Merged into the line above"],
+                ["3023, blue", "2", "No", "Plate 1 x 2, blue: need 2"],
+                ["3024, red", "1", "Yes", "Nothing: it exists only as a spare"],
+            ],
+            [1.7 * inch, 0.8 * inch, 0.8 * inch, 3.2 * inch],
+        ),
+        Spacer(1, 8),
+        KeepTogether(
+            [
+                P("Several sets, one pile", "h2"),
+                P(
+                    "The combined list adds up what the sets need, but <b>each set keeps its own count</b>. A found piece goes to "
+                    "the first set that still needs it. Taking one back removes it from the last set that has one. "
+                    f"{code('planFound')} in {code('src/lib/combined.ts')} works this out. Example: set A needs 2 of a part and "
+                    "set B needs 3."
+                ),
+                table(
+                    [
+                        ["Action", "Set A (needs 2)", "Set B (needs 3)", "Combined list"],
+                        ["Start", "0", "0", "0 / 5"],
+                        ["Tap + twice", "2", "0", "2 / 5"],
+                        ["Tap + again", "2", "1", "3 / 5"],
+                        ["Tap −", "2", "0", "2 / 5"],
+                        ["Mark all found", "2", "3", "5 / 5"],
+                    ],
+                    [1.7 * inch, 1.6 * inch, 1.6 * inch, 1.6 * inch],
+                ),
+                Spacer(1, 4),
+                P("So a set opened on its own always shows its own true progress.", "small"),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("What is stored on the phone", "h2"),
+                table(
+                    [
+                        ["What", "Where", "Details"],
+                        ["Parts lists", "AsyncStorage", "One entry a set, plus an index for My sets. Carries a version number, so an older format is downloaded again."],
+                        ["Found counts", "SQLite, brickfinder.db", "Table <i>found</i>: set number, part key, count. Zero is stored as no row."],
+                        ["Pictures", "Picture cache on disk", "Refreshed each time a set is opened."],
+                        ["Settings", "AsyncStorage", "Language, colour-blind mode, intro seen."],
+                    ],
+                    [1.2 * inch, 1.7 * inch, 3.6 * inch],
+                ),
+                Spacer(1, 4),
+                P("The app sends nothing about the user. Its only requests are to Rebrickable, for sets, parts and pictures.", "small"),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("What happens on a tap", "h2"),
+                P(
+                    "1. The number on screen changes at once. 2. The new count is written to SQLite in the background. "
+                    "3. The database tells every open screen showing that set, and they reload. So marking a part found on Find it "
+                    "updates the checklist behind it. If a save fails, the screen stays right, and only that tap is lost at the next start."
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("When something goes wrong", "h2"),
+                P("A request waits up to 15 seconds and is tried up to 3 times when trying again could help."),
+                table(
+                    [
+                        ["Problem", "What the app does", "“Try again” button"],
+                        ["No such set", "Says to check the number on the box", "No, it wouldn't help"],
+                        ["Key missing or refused", "Says so", "No"],
+                        ["Too many requests", "Waits as long as Rebrickable asks, if 10 seconds or less", "Yes"],
+                        ["Rebrickable is down", "Tries again after 1 and 2 seconds", "Yes"],
+                        ["No connection", "Tries again twice, then says so", "Yes"],
+                        ["Unreadable answer", "Says something unexpected came back", "Yes"],
+                    ],
+                    [1.7 * inch, 3.3 * inch, 1.5 * inch],
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("How spotting a part will work", "h2"),
+                P("Planned, not built. For each picture, about twice a second:"),
+                bullets(
+                    [
+                        "The <b>model</b> finds known shapes and draws a box around each.",
+                        "A <b>filter</b> keeps the shape you are looking for.",
+                        "A <b>colour check</b> drops boxes of the wrong colour.",
+                        "The <b>screen</b> draws what is left over the live picture, and the phone buzzes.",
+                    ]
+                ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("Why 50 parts are enough to start", "h2"),
+                Image(str(FIG_PARTS), width=6.5 * inch, height=6.5 * inch * _aspect(FIG_PARTS)),
+                P(
+                    "Left: the 15 commonest parts in the 4,089 sets of 2022–2026. Right: the share of pieces in each test set that "
+                    "are among the top 50. From Rebrickable's public data, December 5, 2026.",
+                    "small",
+                ),
+            ]
+        ),
+        PageBreak(),
+    ]
+
+    # 4. Phases
+    s += [
+        P("4. The plan, phase by phase", "h1"),
+        P(
+            "The phases and cards are those of the whiteboard. Phases overlap: most of phase 7 was done before phase 4. "
+            "The gray checkpoints are not on the board. They are this guide's suggestion of what should be true before a "
+            "phase is called finished."
+        ),
+    ]
+    for n, ph in enumerate(PHASES, 1):
+        block = step(n, ph["title"], ph["status"], ph["what"], ph["details"])
+        head, gap, what, details = block[0]._content
+        s += [KeepTogether([head, gap, what, phase_cards(ph["cards"])]), Spacer(1, 8), details, Spacer(1, 6)]
+        s += checkpoint(f"Checkpoint {n}", ph["checkpoint"], f"Where it stands: {ph['stands']}")
+
+    # 5. Running it
+    s += [
+        PageBreak(),
+        P("5. Running it yourself", "h1"),
+        P(
+            f"You need Node.js and a free Rebrickable key. Copy {code('.env.example')} to {code('.env')} and paste the key in. "
+            "The Supabase values can stay empty for now."
+        ),
+        listing(
+            """
+npm install
+npx expo start             # then scan the QR code with the phone
+
+npm test                   # 228 automated tests, 1 to 2 minutes
+npx tsc --noEmit           # check the types
+npx expo lint              # check the style
+npx expo-doctor            # check the package versions
+npx expo install --fix     # bring packages to the versions Expo expects
+"""
+        ),
+        P(
+            f"After changing {code('.env')}, restart {code('npx expo start')}: the values are built into the app. If the phone's "
+            "Expo Go app doesn't support this Expo version, make a development build instead."
+        ),
+        P("Scripts for the data:"),
+        listing(
+            """
+# try the real Rebrickable service on the three test sets
+node --env-file=.env scripts/check-manifest.mts
+
+# refresh the list of part categories
+node --env-file=.env scripts/gen-part-categories.mts
+
+# rank the commonest parts, from Rebrickable's downloads
+python -I scripts/research/analyze_rebrickable.py <folder>
+
+# rebuild this guide
+pip install -r docs/requirements.txt
+python docs/build_guide.py
+"""
+        ),
+        P("What the tests cover", "h2"),
+        P(
+            "The tests run on the computer, with a stand-in for the camera and a real SQLite database. They don't replace trying "
+            "the app on a phone."
+        ),
+        table(
+            [
+                ["Area", "Examples", "Files in __tests__/"],
+                ["Rules", "Merging rows, counting, filters, sharing pieces between sets", "parts, checklist, combined"],
+                ["Rebrickable", "Every error, retries, several pages of results", "rebrickable"],
+                ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
+                ["Whole flows", "Type a number, tick parts off, combine sets, camera permission", "sets-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
+                ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
+            ],
+            [1.1 * inch, 3.2 * inch, 2.2 * inch],
+        ),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                P("Project layout", "h2"),
+                table(
+                    [
+                        ["Path", "Contents", "Status"],
+                        ["src/app/", "The screens", "Started"],
+                        ["src/components/, src/hooks/", "Pieces of screens, and what feeds them data", "Started"],
+                        ["src/lib/", "Rules, storage, Rebrickable and Supabase", "Started"],
+                        ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
+                        ["src/data/", "Part category names, written by a script", "Done"],
+                        ["data/top50_parts.csv", "The parts the model will learn", "Done"],
+                        ["docs/research/", "Notes on barcodes, Brickognize, test sets", "Done"],
+                        ["docs/", "This guide, its script and figures", "Started"],
+                        ["scripts/", "Checks and data scripts", "Started"],
+                        ["__tests__/, __mocks__/", "Tests, and the stand-ins they use", "Started"],
+                        ["app.json", "Name, icons, permissions", "Started"],
+                        ["Training pictures and model", "Not in the repository yet", "Planned"],
+                    ],
+                    [2.1 * inch, 3.5 * inch, 0.9 * inch],
+                ),
+            ]
+        ),
+        P("Common changes", "h2"),
+        bullets(
+            [
+                f"<b>Change or add a text:</b> {code('src/i18n/strings.ts')}, in English and Spanish. A test fails if one is missing.",
+                f"<b>Add a screen:</b> a new file in {code('src/app/(home)/')}, and a line in its {code('_layout.tsx')} for the title.",
+                f"<b>Change what a parts list stores:</b> raise {code('SCHEMA')} in {code('src/lib/set-store.ts')}, so saved sets are downloaded again.",
+                f"<b>Change the found table:</b> add a step to {code('migrate')} in {code('src/lib/found-store.ts')}. Never edit an old "
+                "step: phones have already run it.",
+            ]
+        ),
+        Spacer(1, 12),
+    ]
+
+    # 6. Limits
+    s += [
+        KeepTogether(
+            [
+                P("6. Known limitations", "h1"),
+                bullets(
+                    [
+                        "<b>The camera doesn't recognise parts.</b> It is a viewfinder with a light.",
+                        "<b>The Rebrickable key is inside the app.</b> Anyone with the app could extract it. Before release, requests "
+                        "should go through Supabase, which would hold the key.",
+                        "<b>Saved lists are never refreshed.</b> If Rebrickable corrects a set, the only way to get the correction is "
+                        "to remove the set and add it again, which also clears its counts.",
+                        "<b>Progress is on one phone only.</b> There is no account, backup or sync.",
+                        "<b>The browser version doesn't build.</b> The SQLite package needs extra setup there. iPhone and "
+                        "Android are the targets.",
+                        "<b>Android has had less attention.</b> It has a placeholder Settings icon and no package name yet.",
+                        "<b>Look-alikes and overlapping piles</b> will be the hard cases for the camera, by all the evidence so far.",
+                    ]
+                ),
+            ]
+        ),
+        Spacer(1, 6),
+        KeepTogether(
+            [
+                P("7. References", "h1"),
+                bullets(
+                    [
+                        "Rebrickable. <link href='https://rebrickable.com/api/v3/docs/' color='#257de0'>API documentation</link> and "
+                        "<link href='https://rebrickable.com/downloads/' color='#257de0'>data downloads</link>.",
+                        "Vidal et al. (2023). The Brickognize paper. <i>Sensors</i>. "
+                        "<link href='https://pmc.ncbi.nlm.nih.gov/articles/PMC9967933/' color='#257de0'>Full text</link>. Source of the "
+                        "accuracy figures in section 4.",
+                        "Brickset. <link href='https://brickset.com/article/52664/api-version-3-documentation' color='#257de0'>API "
+                        "version 3 documentation</link>.",
+                        "Expo. <link href='https://docs.expo.dev/versions/v58.0.0/' color='#257de0'>SDK 58 documentation</link>.",
+                        f"In the repository: {code('docs/research/')}, with the full notes behind phases 1, 2, 4 and 5.",
+                    ]
+                ),
+                Spacer(1, 4),
+                P("LEGO is a trademark of the LEGO Group, which does not sponsor or endorse this project.", "small"),
+            ]
+        ),
+    ]
+    return s
+
+
+def main() -> None:
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    draw_screens_figure()
+    draw_parts_figure()
+    doc = SimpleDocTemplate(
+        str(OUT),
+        pagesize=letter,
+        leftMargin=inch,
+        rightMargin=inch,
+        topMargin=0.9 * inch,
+        bottomMargin=0.9 * inch,
+        title="BrickFinder: project guide",
+        author="BrickFinder project",
+        subject="How the app works and how it is built",
+    )
+    doc.multiBuild(story(), onFirstPage=_footer, onLaterPages=_footer)
+    print(f"Wrote {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
