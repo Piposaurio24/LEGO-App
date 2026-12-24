@@ -52,6 +52,12 @@ You need [Node.js](https://nodejs.org) 26, the Expo Go app on your phone, and fr
 
 6. Try set `42678`.
 
+Optional, for the coming barcode scanner: put a free [Brickset](https://brickset.com/tools/webservices/requestkey) key after `BRICKSET_KEY=` in `supabase/.env`, then fill the barcode table. Repeat about once a week to pick up new sets:
+
+```bash
+node --env-file=supabase/.env scripts/sync-barcodes.mts
+```
+
 If Expo Go asks you to sign in, run `npx expo login` and use the same account in both. In Windows PowerShell, type `npx.cmd` and `npm.cmd` if `npx` and `npm` are blocked.
 
 The app has been tested on an iPhone. Android is supported by the code but less tested, and the browser version doesn't build.
@@ -75,7 +81,7 @@ Set number → our Supabase function → Rebrickable (only the first time anyone
 | `src/app/` | The screens (Expo Router) |
 | `src/components/`, `src/hooks/` | Pieces of screens, and what feeds them data |
 | `src/lib/` | The rules, the storage and the call to our server |
-| `supabase/` | The server function that holds the Rebrickable key, and its table |
+| `supabase/` | The server function that holds the Rebrickable key, and the tables for parts lists and barcodes |
 | `src/i18n/` | Every text, in English and Spanish |
 | `docs/` | The [project guide](docs/BrickFinder_project_guide.pdf) and research notes |
 | `data/` | The 50 most common parts, for the future camera model |
@@ -89,7 +95,7 @@ The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in 
 
 ## Credits
 
-Parts data and pictures come from [Rebrickable](https://rebrickable.com). Built with [Expo](https://expo.dev).
+Parts data and pictures come from [Rebrickable](https://rebrickable.com), and barcodes from [Brickset](https://brickset.com). Built with [Expo](https://expo.dev).
 
 LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this project.
 

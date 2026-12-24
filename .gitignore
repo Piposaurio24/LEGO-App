@@ -46,3 +46,4 @@ example
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+supabase/.barcodes/
