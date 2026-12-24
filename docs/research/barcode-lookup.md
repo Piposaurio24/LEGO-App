@@ -27,7 +27,7 @@ Sources: Brickset API v3 docs https://brickset.com/article/52664/api-version-3-d
 
 ## Built (2026-12-24)
 - Table `set_barcodes`: 18,181 barcodes for 11,817 sets from 2000 on. All three test sets are in it. The app can ask about one barcode (`sets_for_barcode`) but can't list the table.
-- Coverage: 60–70% of all Brickset entries from 2008 to 2024, more for the newest, 23% for 2000. Of the 2010–2027 sets with a barcode, 94% exist in Rebrickable and 79% have a parts list there; the rest are mostly gear and books.
+- Coverage: 60–74% of all Brickset entries from 2008 to 2024, more for the newest, 23% for 2000. Of the 2010–2027 sets with a barcode, 94% exist in Rebrickable and 79% have a parts list there; the rest are mostly gear and books.
 - 85 of 15,042 barcodes (2010–2027) belong to more than one set, mostly surprise minifigure series. The scan screen must let the user choose.
 - Limits: 100 calls a day. Queries return nothing after page 5, with no error and no mention in the docs, so `scripts/sync-barcodes.mts` asks year by year.
 - Terms: [Brickset's page](https://brickset.com/article/52666/brickset-web-services) names phone apps as a use, forbids "copycat" websites, and calls 100 calls a day "perfect for testing and educational use". It says nothing about keeping a copy or about public apps. **Get their written OK before launch** (step 43).
