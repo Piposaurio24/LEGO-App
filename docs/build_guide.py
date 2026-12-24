@@ -480,7 +480,7 @@ STAGES = [
             ("Type a set number", "done", "Accepts 42678, 42678-1 and stray spaces."),
             ("Parts list download and errors", "done", "One line per part and colour; a clear message for each error."),
             ("Saved sets, offline", "done", "A set is downloaded once. Long press removes it."),
-            ("Hide the Rebrickable key", "testing", "A Supabase function holds the key. A search of the built app finds no key."),
+            ("Hide the Rebrickable key", "done", "A Supabase function holds the key. A search of the built app finds no key."),
             ("Barcode table from Brickset", "todo", "A script copies the barcodes into Supabase."),
             ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
         ],
@@ -496,7 +496,7 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "typing, downloading and saving work on the phone. The key is on the server: open a new set on the phone to confirm it. The barcode is left.",
+        "stands": "typing, downloading and saving work on the phone, and the key is on the server. The barcode is left.",
     },
     {
         "title": "Checklist and extras",
@@ -660,7 +660,6 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Open a new set on the phone</b> to confirm step 11, and delete the old Rebrickable key.",
     "<b>Request the Brickset key</b> (12), then add the barcode (13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
@@ -737,7 +736,7 @@ def story() -> list:
         Spacer(1, 4),
         P(
             "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
-            "phone. Everything except step 11 was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
+            "phone. Everything built so far was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
