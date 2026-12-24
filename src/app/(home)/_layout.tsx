@@ -7,6 +7,7 @@ export default function HomeLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ title: t('home.title') }} />
+      <Stack.Screen name="scan" options={{ title: t('home.scanBarcode') }} />
       <Stack.Screen name="set/[setNum]/index" options={{ title: t('set.title') }} />
       <Stack.Screen name="set/[setNum]/find" options={{ title: t('find.title') }} />
       <Stack.Screen name="combo/index" options={{ title: t('home.combine') }} />

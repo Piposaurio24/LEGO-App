@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { ProgressBar } from '@/components/part-bits';
@@ -22,6 +22,16 @@ export default function MySetsScreen() {
   const [totals, setTotals] = useState<Record<string, number>>({});
   // Picking sets to sort together from one pile; null when not picking.
   const [picked, setPicked] = useState<string[] | null>(null);
+
+  // The scan screen comes back here with a new `type` value when the number has to be typed.
+  const { type } = useLocalSearchParams<{ type?: string }>();
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!type) return;
+    // iOS ignores the keyboard request until the screen has finished sliding in.
+    const id = setTimeout(() => inputRef.current?.focus(), 500);
+    return () => clearTimeout(id);
+  }, [type]);
 
   const reload = useCallback(async () => {
     const [list, t] = await Promise.all([listSavedSets(), foundTotals().catch(() => ({}))]);
@@ -92,6 +102,7 @@ export default function MySetsScreen() {
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText type="smallBold">{t('home.setNumber')}</ThemedText>
           <TextInput
+            ref={inputRef}
             value={input}
             onChangeText={(t) => {
               setInput(t);
@@ -123,6 +134,18 @@ export default function MySetsScreen() {
             {t('home.whereNumber')}
           </ThemedText>
         </ThemedView>
+
+        <Pressable
+          onPress={() => router.push('/scan')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.outlined, { borderColor: Accent, opacity: pressed ? 0.7 : 1 }]}>
+          <ThemedText type="smallBold" style={{ color: Accent }}>
+            {t('home.scanBarcode')}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('home.scanHelp')}
+          </ThemedText>
+        </Pressable>
 
         {saved.length > 0 && (
           <View style={styles.saved}>
@@ -196,7 +219,7 @@ export default function MySetsScreen() {
                   onPress={() => setPicked([])}
                   accessibilityRole="button"
                   accessibilityHint={t('home.combineHelp')}
-                  style={({ pressed }) => [styles.combine, { borderColor: Accent, opacity: pressed ? 0.7 : 1 }]}>
+                  style={({ pressed }) => [styles.outlined, { borderColor: Accent, opacity: pressed ? 0.7 : 1 }]}>
                   <ThemedText type="smallBold" style={{ color: Accent }}>
                     {t('home.combine')}
                   </ThemedText>
@@ -208,12 +231,6 @@ export default function MySetsScreen() {
           </View>
         )}
 
-        <ThemedView type="backgroundElement" style={[styles.card, styles.disabled]}>
-          <ThemedText type="smallBold">{t('home.scanBarcode')}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('common.comingSoon')}
-          </ThemedText>
-        </ThemedView>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -247,7 +264,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonText: { color: '#ffffff', fontWeight: 700 },
-  disabled: { opacity: 0.5 },
   saved: { gap: Spacing.two },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Spacing.three },
   savedThumb: { width: 64, height: 48, borderRadius: Spacing.two, overflow: 'hidden' },
@@ -257,5 +273,5 @@ const styles = StyleSheet.create({
   checkMark: { color: '#ffffff', fontWeight: 700, lineHeight: 20 },
   pickActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   textButton: { paddingVertical: Spacing.three, paddingHorizontal: Spacing.three },
-  combine: { borderWidth: 1.5, borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.half },
+  outlined: { borderWidth: 1.5, borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.half },
 });
