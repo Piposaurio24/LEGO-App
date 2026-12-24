@@ -660,9 +660,9 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Phone test, about 1–2 hours:</b> steps 6, 8–10, 14–20 and 35. The whiteboard lists what to try in each. Write down what fails.",
-    "<b>Fix what failed, then finish step 7:</b> a real README, unused files removed, automatic checks on GitHub, your name in LICENSE.",
-    "<b>Request the Brickset key</b> (step 12), hide the Rebrickable key (11), then add the barcode (12, 13).",
+    "<b>Phone test, about 1–2 hours:</b> steps 6, 8–10, 14–20 and 35, as described on the whiteboard.",
+    "<b>Fix what failed, then finish step 7:</b> README, unused files, automatic checks, LICENSE.",
+    "<b>Request the Brickset key</b> (12), hide the Rebrickable key (11), then add the barcode (13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
 
