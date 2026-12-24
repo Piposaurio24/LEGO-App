@@ -446,7 +446,7 @@ STEP_STATUS = {
 STAGES = [
     {
         "title": "Setup and research",
-        "status": "progress",
+        "status": "done",
         "what": "Create the app, get access to the parts data, and find out whether the idea is feasible before building it.",
         "steps": [
             ("Project and repo", "done", "Expo and TypeScript, iPhone first. Keys kept out of Git."),
@@ -455,7 +455,7 @@ STAGES = [
             ("Rebrickable key and test call", "done", "All three test sets load in about 2 seconds."),
             ("Supabase project", "done", "Created. Nothing in the app uses it yet."),
             ("App running on your phone", "done", "Tested on an iPhone with Expo Go on December 24, 2026."),
-            ("Clean up and merge to main", "todo", "Merged, errors fixed. Left: README, unused files, CI, LICENSE."),
+            ("Clean up and merge to main", "done", "README, automatic checks, LICENSE. README screenshots to come."),
         ],
         "details": [
             "<b>Finding:</b> Brickognize can't find a chosen part in a pile, so BrickFinder needs its own model.",
@@ -470,7 +470,7 @@ STAGES = [
             "main holds the real app, and CI is green on it",
             "A stranger can run it from the README",
         ],
-        "stands": "main holds the real app and it runs on a phone. The README and CI are left.",
+        "stands": "all seven steps are done. main holds the real app, and the checks pass on GitHub.",
     },
     {
         "title": "Set registry",
@@ -660,7 +660,6 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Finish step 7:</b> README, unused files, automatic checks, LICENSE.",
     "<b>Request the Brickset key</b> (12), hide the Rebrickable key (11), then add the barcode (13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
@@ -1044,7 +1043,8 @@ python docs/build_guide.py
         ),
         P("What the tests cover", "h2"),
         P(
-            "The tests run on the computer, with a stand-in for the camera and a real SQLite database. They don't replace trying "
+            "GitHub runs lint, the typecheck and the tests on every pull request and every push to main. The tests run on a "
+            "computer, with a stand-in for the camera and a real SQLite database. They don't replace trying "
             "the app on a phone."
         ),
         table(
@@ -1076,6 +1076,8 @@ python docs/build_guide.py
                         ["scripts/", "Checks and data scripts", "Started"],
                         ["__tests__/, __mocks__/", "Tests, and the stand-ins they use", "Started"],
                         ["app.json", "Name, icons, permissions", "Started"],
+                        [".github/workflows/ci.yml", "The automatic checks on GitHub", "Done"],
+                        ["README.md", "What the app is and how to run it", "Done"],
                         ["Training pictures and model", "Not in the repository yet", "Planned"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
@@ -1085,6 +1087,7 @@ python docs/build_guide.py
         P("Common changes", "h2"),
         bullets(
             [
+                "<b>Any change:</b> work on a new branch, open a pull request, and merge it when CI is green.",
                 f"<b>Change or add a text:</b> {code('src/i18n/strings.ts')}, in English and Spanish. A test fails if one is missing.",
                 f"<b>Add a screen:</b> a new file in {code('src/app/(home)/')}, and a line in its {code('_layout.tsx')} for the title.",
                 f"<b>Change what a parts list stores:</b> raise {code('SCHEMA')} in {code('src/lib/set-store.ts')}, so saved sets are downloaded again.",
