@@ -390,7 +390,7 @@ def listing(text: str) -> Paragraph:
 def flow_diagram() -> Table:
     boxes = [  # (name, description, built yet?)
         ("Set number", "Typed on<br/>My sets", True),
-        ("Fetch", "Rebrickable:<br/>set + parts", True),
+        ("Fetch", "Our server:<br/>set + parts", True),
         ("Parse", "One line per<br/>part + colour", True),
         ("Save", "On the phone,<br/>works offline", True),
         ("Checklist", "Tick off what<br/>you find", True),
@@ -453,7 +453,7 @@ STAGES = [
             ("Study Brickognize", "done", "It names one loose part per photo. See docs/research/brickognize.md."),
             ("Test sets and top 50 parts", "done", "42678, 31392 and 11045; data/top50_parts.csv."),
             ("Rebrickable key and test call", "done", "All three test sets load in about 2 seconds."),
-            ("Supabase project", "done", "Created. Nothing in the app uses it yet."),
+            ("Supabase project", "done", "Created. In use since step 11."),
             ("App running on your phone", "done", "Tested on an iPhone with Expo Go on December 24, 2026."),
             ("Clean up and merge to main", "done", "README, automatic checks, LICENSE. README screenshots to come."),
         ],
@@ -480,15 +480,15 @@ STAGES = [
             ("Type a set number", "done", "Accepts 42678, 42678-1 and stray spaces."),
             ("Parts list download and errors", "done", "One line per part and colour; a clear message for each error."),
             ("Saved sets, offline", "done", "A set is downloaded once. Long press removes it."),
-            ("Hide the Rebrickable key", "todo", "A Supabase function asks Rebrickable, so the key leaves the app."),
+            ("Hide the Rebrickable key", "testing", "A Supabase function holds the key. A search of the built app finds no key."),
             ("Barcode table from Brickset", "todo", "A script copies the barcodes into Supabase."),
             ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
         ],
         "details": [
             "<b>Finding:</b> a box barcode does not contain the set number, and Rebrickable has no barcode field. "
             "Brickset has both, but can't be searched by barcode, so its table has to be copied.",
-            "<b>Bonus of step 11:</b> each list is kept in Supabase too, so a set is fetched once for all users.",
-            "<b>After step 11,</b> make a new Rebrickable key: the old one was in test builds.",
+            "<b>Bonus of step 11:</b> each list is kept in Supabase too, so a set is fetched once for all users. In the live test, a set took 3 to 5 seconds the first time and under 1 second after that.",
+            "<b>New key:</b> the server uses a new Rebrickable key. Delete the old one, which was in test builds.",
             "<b>Fallback:</b> typing the number always works, so a missing barcode never blocks anyone.",
         ],
         "checkpoint": [
@@ -496,7 +496,7 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "typing, downloading and saving work on the phone. The key and the barcode are left.",
+        "stands": "typing, downloading and saving work on the phone. The key is on the server: open a new set on the phone to confirm it. The barcode is left.",
     },
     {
         "title": "Checklist and extras",
@@ -660,7 +660,8 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Request the Brickset key</b> (12), hide the Rebrickable key (11), then add the barcode (13).",
+    "<b>Open a new set on the phone</b> to confirm step 11, and delete the old Rebrickable key.",
+    "<b>Request the Brickset key</b> (12), then add the barcode (13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
 
@@ -692,7 +693,8 @@ def progress_table() -> Table:
 
 def story() -> list:
     all_steps = [st for stage in STAGES for st in stage["steps"]]
-    done, todo = (sum(1 for st in all_steps if st[1] == k) for k in ("done", "todo"))
+    done, testing, todo = (sum(1 for st in all_steps if st[1] == k) for k in ("done", "testing", "todo"))
+    to_test = f"{testing} to test on the phone, " if testing else ""
     today = date.today()
     s: list = []
 
@@ -702,7 +704,7 @@ def story() -> list:
         P("BrickFinder", "title"),
         P("A guide to what the app does, why, and how it is built", "subtitle"),
         P(
-            f"Status: in progress · {done} of {len(all_steps)} steps done, {todo} to do · "
+            f"Status: in progress · {done} of {len(all_steps)} steps done, {to_test}{todo} to do · "
             f"{today:%b} {today.day}, {today.year}",
             "subtitle",
         ),
@@ -735,7 +737,7 @@ def story() -> list:
         Spacer(1, 4),
         P(
             "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
-            "phone. Everything built so far was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
+            "phone. Everything except step 11 was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
@@ -800,7 +802,7 @@ def story() -> list:
         ["Screen, component, hook", "A page of the app; a reusable piece of a page; a function that gives a page its data."],
         ["SQLite", "A small database inside the phone. Holds the found counts."],
         ["AsyncStorage", "Simple named storage on the phone. Holds the saved sets and the settings."],
-        ["Supabase", "A hosted database. Meant for the barcode table and for keeping the Rebrickable key safe."],
+        ["Supabase", "A hosted database. It keeps the Rebrickable key and the shared parts lists, and will hold the barcode table."],
         ["Object detection", "Finding things in a picture and drawing a box around each one."],
         ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
         ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone."],
@@ -825,7 +827,7 @@ def story() -> list:
             [
                 ["Step", "What happens", "Code (in src/)"],
                 ["Set number", "“ 31058 - 1” is tidied into 31058-1. Anything that can't be a set number is refused with a hint.", "app/(home)/index.tsx<br/>lib/parts.ts"],
-                ["Fetch", "Two requests to Rebrickable at the same time: the set, and its parts.", "lib/rebrickable.ts"],
+                ["Fetch", "One request to our Supabase function. It answers from its own table, or asks Rebrickable and saves the answer.", "lib/set-api.ts"],
                 ["Parse", "Repeated rows are merged into one line per part and colour. Spares are kept apart.", "lib/parts.ts"],
                 ["Save", "The list is stored on the phone and its pictures are downloaded in the background.", "lib/set-store.ts<br/>lib/offline-images.ts"],
                 ["Checklist", "Filter, group, count. Every tap is saved.", "components/checklist-view.tsx<br/>lib/checklist.ts<br/>lib/found-store.ts"],
@@ -862,6 +864,24 @@ def story() -> list:
                     ],
                     [1.6 * inch, 1.5 * inch, 3.4 * inch],
                 ),
+            ]
+        ),
+        KeepTogether(
+            [
+                P("The server", "h2"),
+                P(
+                    f"The Rebrickable key lives in a Supabase function, {code('set-manifest')}, so it is never inside the app. "
+                    f"The code is in {code('supabase/functions/set-manifest/')}. For each request, the function:"
+                ),
+                bullets(
+                    [
+                        "checks the app's public key and the shape of the set number;",
+                        f"looks in the table {code('set_manifests')}, and answers from there if the list is under 30 days old;",
+                        "otherwise asks Rebrickable, saves the answer for everyone, and sends it to the app. If Rebrickable fails and "
+                        "there is an older list, it sends that one.",
+                    ]
+                ),
+                P("Only the function can read or write the table. The app's public key is refused.", "small"),
             ]
         ),
         P("From Rebrickable's rows to one line", "h2"),
@@ -919,7 +939,7 @@ def story() -> list:
                     [1.2 * inch, 1.7 * inch, 3.6 * inch],
                 ),
                 Spacer(1, 4),
-                P("The app sends nothing about the user. Its only requests are to Rebrickable, for sets, parts and pictures.", "small"),
+                P("The app sends nothing about the user. It asks our Supabase function for sets, and downloads the pictures from Rebrickable.", "small"),
             ]
         ),
         KeepTogether(
@@ -935,15 +955,15 @@ def story() -> list:
         KeepTogether(
             [
                 P("When something goes wrong", "h2"),
-                P("A request waits up to 15 seconds and is tried up to 3 times when trying again could help."),
+                P("The app waits up to 30 seconds for the server. The server spends about 20 seconds at most on Rebrickable, and tries a failed request up to 3 times."),
                 table(
                     [
                         ["Problem", "What the app does", "“Try again” button"],
                         ["No such set", "Says to check the number on the box", "No, it wouldn't help"],
                         ["Key missing or refused", "Says so", "No"],
-                        ["Too many requests", "Waits as long as Rebrickable asks, if 10 seconds or less", "Yes"],
-                        ["Rebrickable is down", "Tries again after 1 and 2 seconds", "Yes"],
-                        ["No connection", "Tries again twice, then says so", "Yes"],
+                        ["Too many requests", "The server waits as long as Rebrickable asks, if 5 seconds or less", "Yes"],
+                        ["Rebrickable is down", "The server tries again after 1 and 2 seconds", "Yes"],
+                        ["No connection", "The app tries again twice, then says so", "Yes"],
                         ["Unreadable answer", "Says something unexpected came back", "Yes"],
                     ],
                     [1.7 * inch, 3.3 * inch, 1.5 * inch],
@@ -1000,15 +1020,27 @@ def story() -> list:
         PageBreak(),
         P("5. Running it yourself", "h1"),
         P(
-            f"You need Node.js and a free Rebrickable key. Copy {code('.env.example')} to {code('.env')} and paste the key in. "
-            "The Supabase values can stay empty for now."
+            f"You need Node.js, a Supabase project and a free Rebrickable key. Copy {code('.env.example')} to {code('.env')} and fill in "
+            f"the two Supabase values. Copy {code('supabase/.env.example')} to {code('supabase/.env')} and paste the Rebrickable key there. "
+            "Never put that key in the first file: its values end up inside the app."
         ),
+        P("Set up the server, once for each Supabase project. Repeat the last line after changing the function:"),
+        listing(
+            """
+npx supabase login
+npx supabase link
+npx supabase db push --remote
+npx supabase secrets set --env-file supabase/.env
+npx supabase functions deploy set-manifest --use-api
+"""
+        ),
+        P("Then run the app and the checks:"),
         listing(
             """
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 228 automated tests, 1 to 2 minutes
+npm test                   # 250 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1028,10 +1060,10 @@ npx expo install --fix     # bring packages to the versions Expo expects
         listing(
             """
 # try the real Rebrickable service on the three test sets
-node --env-file=.env scripts/check-manifest.mts
+node --env-file=supabase/.env scripts/check-manifest.mts
 
 # refresh the list of part categories
-node --env-file=.env scripts/gen-part-categories.mts
+node --env-file=supabase/.env scripts/gen-part-categories.mts
 
 # rank the commonest parts, from Rebrickable's downloads
 python -I scripts/research/analyze_rebrickable.py <folder>
@@ -1051,7 +1083,7 @@ python docs/build_guide.py
             [
                 ["Area", "Examples", "Files in __tests__/"],
                 ["Rules", "Merging rows, counting, filters, sharing pieces between sets", "parts, checklist, combined"],
-                ["Rebrickable", "Every error, retries, several pages of results", "rebrickable"],
+                ["Server", "Every error, retries, the saved table, and the app talking to the function", "rebrickable, set-manifest"],
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
                 ["Whole flows", "Type a number, tick parts off, combine sets, camera permission", "sets-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
                 ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
@@ -1067,7 +1099,8 @@ python docs/build_guide.py
                         ["Path", "Contents", "Status"],
                         ["src/app/", "The screens", "Started"],
                         ["src/components/, src/hooks/", "Pieces of screens, and what feeds them data", "Started"],
-                        ["src/lib/", "Rules, storage, Rebrickable and Supabase", "Started"],
+                        ["src/lib/", "Rules, storage, the call to our server", "Started"],
+                        ["supabase/", "The server function and its table", "Started"],
                         ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
                         ["src/data/", "Part category names, written by a script", "Done"],
                         ["data/top50_parts.csv", "The parts the model will learn", "Done"],
@@ -1106,9 +1139,11 @@ python docs/build_guide.py
                 bullets(
                     [
                         "<b>The camera doesn't recognise parts.</b> It is a viewfinder with a light.",
-                        "<b>The Rebrickable key is inside the app.</b> Anyone with the app could extract it. Before release, requests "
-                        "should go through Supabase, which would hold the key.",
-                        "<b>Saved lists are never refreshed.</b> If Rebrickable corrects a set, the only way to get the correction is "
+                        "<b>Anyone can call the server function.</b> Its address and public key are in the app. They can't get the Rebrickable "
+                        "key, but many lookups of different sets could use up its request limit.",
+                        "<b>A quiet server may pause.</b> Supabase can pause a free project after 7 days without use. New sets then fail "
+                        "until it is restored; saved sets still open.",
+                        "<b>Lists saved on the phone are never refreshed.</b> If Rebrickable corrects a set, the only way to get the correction is "
                         "to remove the set and add it again, which also clears its counts.",
                         "<b>Progress is on one phone only.</b> There is no account, backup or sync.",
                         "<b>The browser version doesn't build.</b> The SQLite package needs extra setup there. iPhone and "
