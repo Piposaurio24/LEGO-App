@@ -1,0 +1,5 @@
+project_id = "brickfinder"
+
+[functions.set-manifest]
+# The app sends a publishable key, which is not a JWT. handler.ts checks it instead.
+verify_jwt = false

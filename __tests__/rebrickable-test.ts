@@ -1,5 +1,4 @@
-import { fetchSet, fetchSetParts, RebrickableError } from '@/lib/rebrickable';
-
+import { fetchSet, fetchSetParts, RebrickableError } from '../supabase/functions/set-manifest/rebrickable.ts';
 import { jsonResponse, rawSet, row } from './fixtures';
 
 const KEY = { key: 'test-key' };
@@ -41,7 +40,6 @@ describe('fetchSet', () => {
     fetchMock.mockResolvedValue(jsonResponse(404, { detail: 'Not found.' }));
     const e = await settle(fetchSet('1-1', KEY)).catch((x) => x);
     expect(kindOf(e)).toBe('not-found');
-    expect(e.retryable).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -70,7 +68,6 @@ describe('fetchSet', () => {
     fetchMock.mockResolvedValue(jsonResponse(429, 'Expected available in 1 seconds.'));
     const e = await settle(fetchSet('1-1', KEY)).catch((x) => x);
     expect(kindOf(e)).toBe('rate-limit');
-    expect(e.retryable).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -94,11 +91,10 @@ describe('fetchSet', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('offline -> network after retries', async () => {
+  it('unreachable -> server after retries', async () => {
     fetchMock.mockRejectedValue(new TypeError('Network request failed'));
     const e = await settle(fetchSet('1-1', KEY)).catch((x) => x);
-    expect(kindOf(e)).toBe('network');
-    expect(e.message).toMatch(/connection/);
+    expect(kindOf(e)).toBe('server');
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -107,26 +103,20 @@ describe('fetchSet', () => {
     expect(kindOf(await settle(fetchSet('1-1', KEY)).catch((x) => x))).toBe('bad-response');
   });
 
-  it('a cancel by the caller is passed through, not turned into an error message', async () => {
+  it('stops at once when the overall time limit is reached', async () => {
     const ctrl = new AbortController();
     fetchMock.mockImplementation(() => {
       ctrl.abort();
       return Promise.reject(new DOMException('Aborted', 'AbortError'));
     });
     const e = await settle(fetchSet('1-1', { ...KEY, signal: ctrl.signal })).catch((x) => x);
-    expect(e).not.toBeInstanceOf(RebrickableError);
+    expect(kindOf(e)).toBe('server');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('no key -> no-key, without calling the network', async () => {
-    const saved = process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY;
-    delete process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY;
-    try {
-      await expect(fetchSet('1-1')).rejects.toMatchObject({ kind: 'no-key' });
-      expect(fetchMock).not.toHaveBeenCalled();
-    } finally {
-      if (saved !== undefined) process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = saved;
-    }
+  it('keeps only the fields the app reads', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { ...rawSet, theme_id: 1, last_modified_dt: 'x' }));
+    await expect(settle(fetchSet('42678-1', KEY))).resolves.toEqual(rawSet);
   });
 });
 

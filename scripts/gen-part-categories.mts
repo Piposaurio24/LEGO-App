@@ -1,9 +1,9 @@
 // Writes src/data/part-categories.ts from Rebrickable's category list (about 70 rows, rarely changes).
-// Usage: node --env-file=.env scripts/gen-part-categories.mts
+// Usage: node --env-file=supabase/.env scripts/gen-part-categories.mts
 import { writeFileSync } from 'node:fs';
 
-const KEY = process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY;
-if (!KEY) throw new Error('EXPO_PUBLIC_REBRICKABLE_API_KEY missing');
+const KEY = process.env.REBRICKABLE_KEY;
+if (!KEY) throw new Error('REBRICKABLE_KEY missing: copy supabase/.env.example to supabase/.env');
 
 const res = await fetch('https://rebrickable.com/api/v3/lego/part_categories/?page_size=1000', {
   headers: { Authorization: `key ${KEY}` },

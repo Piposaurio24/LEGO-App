@@ -14,7 +14,7 @@ import { SettingsProvider } from '@/hooks/use-settings';
 import { __resetForTests } from '@/lib/found-store';
 import { loadSettings, type Settings } from '@/lib/settings';
 
-import { jsonResponse, rawSet, row } from './fixtures';
+import { rawSet, row, setReply, unknownSetReply } from './fixtures';
 
 // Same shape as the app's root layout, minus the native tab bar.
 function TestRoot() {
@@ -45,18 +45,10 @@ async function start(settings: Partial<Settings>, url = '/') {
   await renderRouter(routes, { initialUrl: url });
 }
 
-beforeAll(() => {
-  process.env.EXPO_PUBLIC_REBRICKABLE_API_KEY = 'test-key';
-});
-
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetForTests();
-  globalThis.fetch = jest.fn((url: string) =>
-    Promise.resolve(
-      url.includes('/parts/') ? jsonResponse(200, { count: 2, next: null, results: parts }) : jsonResponse(200, rawSet),
-    ),
-  ) as unknown as typeof fetch;
+  globalThis.fetch = jest.fn(() => Promise.resolve(setReply(rawSet, parts))) as unknown as typeof fetch;
 });
 
 describe('Spanish', () => {
@@ -77,7 +69,7 @@ describe('Spanish', () => {
   });
 
   it('errors are in Spanish', async () => {
-    (globalThis.fetch as jest.Mock).mockImplementation(() => Promise.resolve(jsonResponse(404, {})));
+    (globalThis.fetch as jest.Mock).mockImplementation(() => Promise.resolve(unknownSetReply()));
     await start({ language: 'es' }, '/set/1-1');
     expect(await screen.findByText('No encontramos ese set. Revisa el número de la caja.')).toBeTruthy();
   });

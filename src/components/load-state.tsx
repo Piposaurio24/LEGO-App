@@ -7,7 +7,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Accent, Spacing } from '@/constants/theme';
 import { useT } from '@/hooks/use-settings';
 import type { StringKey } from '@/i18n/strings';
-import type { RebrickableErrorKind } from '@/lib/rebrickable';
+import type { SetApiErrorKind } from '@/lib/set-api';
 
 export function LoadingView({ title, message }: { title: string; message?: string }) {
   return (
@@ -30,7 +30,7 @@ export function ErrorView({
   onRetry,
 }: {
   title: string;
-  kind: RebrickableErrorKind | 'generic';
+  kind: SetApiErrorKind | 'generic';
   retryable: boolean;
   onRetry: () => void;
 }) {

@@ -1,9 +1,12 @@
-// Checks the app's Rebrickable client + parser against the real API.
-// Usage: node --env-file=.env scripts/check-manifest.mts [set numbers...]
+// Checks the server's Rebrickable client + the app's parser against the real API.
+// Usage: node --env-file=supabase/.env scripts/check-manifest.mts [set numbers...]
 import assert from 'node:assert/strict';
 
 import { normalizeSetNum, parseManifest } from '../src/lib/parts.ts';
-import { RebrickableError, fetchSet, fetchSetParts } from '../src/lib/rebrickable.ts';
+import { RebrickableError, fetchSet, fetchSetParts } from '../supabase/functions/set-manifest/rebrickable.ts';
+
+const key = process.env.REBRICKABLE_KEY;
+if (!key) throw new Error('REBRICKABLE_KEY missing: copy supabase/.env.example to supabase/.env');
 
 // normalizeSetNum
 assert.equal(normalizeSetNum('31058'), '31058-1');
@@ -33,7 +36,7 @@ const sets = process.argv.slice(2).length ? process.argv.slice(2) : ['42678', '3
 for (const input of sets) {
   const num = normalizeSetNum(input)!;
   const t0 = performance.now();
-  const [set, rows] = await Promise.all([fetchSet(num), fetchSetParts(num)]);
+  const [set, rows] = await Promise.all([fetchSet(num, { key }), fetchSetParts(num, { key })]);
   const man = parseManifest(set, rows);
   const ms = Math.round(performance.now() - t0);
   const noImg = man.parts.filter((l) => !l.imageUrl).length;
@@ -44,6 +47,6 @@ for (const input of sets) {
 }
 
 // Errors
-await assert.rejects(fetchSet('999999999-9'), (e: unknown) => e instanceof RebrickableError && e.kind === 'not-found');
+await assert.rejects(fetchSet('999999999-9', { key }), (e: unknown) => e instanceof RebrickableError && e.kind === 'not-found');
 await assert.rejects(fetchSet('42678-1', { key: 'not-a-real-key' }), (e: unknown) => e instanceof RebrickableError && e.kind === 'auth');
 console.log('errors (not-found, auth): ok');

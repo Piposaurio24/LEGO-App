@@ -20,7 +20,7 @@ The goal is to point the camera at the pile and have the app box the piece you c
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 26, the Expo Go app on your phone, and a free [Rebrickable](https://rebrickable.com) account.
+You need [Node.js](https://nodejs.org) 26, the Expo Go app on your phone, and free [Rebrickable](https://rebrickable.com) and [Supabase](https://supabase.com) accounts. The Rebrickable key stays on the Supabase server, never in the app.
 
 1. Get the code and its packages:
 
@@ -30,15 +30,27 @@ You need [Node.js](https://nodejs.org) 26, the Expo Go app on your phone, and a 
    npm install
    ```
 
-2. Copy `.env.example` to `.env`. Create a key in your Rebrickable account settings, under API, and paste it after `EXPO_PUBLIC_REBRICKABLE_API_KEY=`. The two Supabase values can stay empty: nothing uses them yet.
+2. Create a project on Supabase. Copy `.env.example` to `.env` and fill in the project's URL and publishable key.
 
-3. Start it, then scan the QR code with your phone, on the same Wi-Fi as the computer:
+3. Copy `supabase/.env.example` to `supabase/.env`. Create a key in your Rebrickable account settings, under API, and paste it after `REBRICKABLE_KEY=`.
+
+4. Set up the server. `link` asks which project to use:
+
+   ```bash
+   npx supabase login
+   npx supabase link
+   npx supabase db push --remote
+   npx supabase secrets set --env-file supabase/.env
+   npx supabase functions deploy set-manifest --use-api
+   ```
+
+5. Start it, then scan the QR code with your phone, on the same Wi-Fi as the computer:
 
    ```bash
    npx expo start
    ```
 
-4. Try set `42678`.
+6. Try set `42678`.
 
 If Expo Go asks you to sign in, run `npx expo login` and use the same account in both. In Windows PowerShell, type `npx.cmd` and `npm.cmd` if `npx` and `npm` are blocked.
 
@@ -56,13 +68,14 @@ GitHub runs the same three on every pull request and every push to `main`.
 
 ## How it works
 
-Set number → Rebrickable → one line per part and colour → saved on the phone → checklist.
+Set number → our Supabase function → Rebrickable (only the first time anyone asks for that set) → one line per part and colour → saved on the phone → checklist.
 
 | Folder | Contents |
 |---|---|
 | `src/app/` | The screens (Expo Router) |
 | `src/components/`, `src/hooks/` | Pieces of screens, and what feeds them data |
-| `src/lib/` | The rules, storage and Rebrickable client |
+| `src/lib/` | The rules, the storage and the call to our server |
+| `supabase/` | The server function that holds the Rebrickable key, and its table |
 | `src/i18n/` | Every text, in English and Spanish |
 | `docs/` | The [project guide](docs/BrickFinder_project_guide.pdf) and research notes |
 | `data/` | The 50 most common parts, for the future camera model |
@@ -72,7 +85,6 @@ The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in 
 ## Known limits
 
 - The camera doesn't recognise pieces yet.
-- The Rebrickable key is built into the app, so don't share a build publicly. Moving it to a server is planned.
 - Progress is stored on one phone only, with no backup or sync.
 
 ## Credits
