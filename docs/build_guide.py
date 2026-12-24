@@ -4,7 +4,7 @@
     python docs/build_guide.py
 
 Draws the figures into docs/figures/ first. Rerun it when the project moves on:
-update PHASES (card status as on the whiteboard, notes), NEXT_ACTIONS and anything
+update STAGES (step status as on the whiteboard, notes), NEXT_ACTIONS and anything
 in the sections that changed. The look follows the SWMM Stormwater Model guide.
 """
 
@@ -343,7 +343,7 @@ def step(number: int, title: str, status: str, what: str, details: list[str]) ->
         [
             [
                 P(f"<font color='#ffffff'><b>{number}</b></font>", "boxb"),
-                Heading(f"{number}. {title}", "step"),
+                Heading(f"Stage {number} · {title}", "step"),
                 P(f"<font color='{label_color}'>{label}</font>", "small"),
             ]
         ],
@@ -364,7 +364,7 @@ def step(number: int, title: str, status: str, what: str, details: list[str]) ->
 
 
 def checkpoint(title: str, items: list[str], status: str) -> list:
-    """A phase's gray checkpoint: what should be true before it is finished."""
+    """A stage's gray checkpoint: what should be true before it is finished."""
     body = [P(f"<b>{title}</b>", "cell"), bullets(items, "cell"), P(status, "small")]
     t = Table([[body]], colWidths=[6.5 * inch])
     t.setStyle(
@@ -433,231 +433,259 @@ def _footer(canvas, doc):
 
 
 # --- the build log -----------------------------------------------------------
-# The whiteboard's 8 phases and their cards. Card: (name, status, note). Status is the
-# card's column on the board: "done" (Complete), "testing" (Testing) or "todo" (Ice Box);
-# "open" is a question in the Emergency column. Move them here when they move there.
+# The whiteboard's 54 steps in 8 stages, with the same numbers. Step: (name, status, note).
+# Status is the post-it's colour: "done" (green), "testing" (blue: built, needs a phone
+# test), "todo" (yellow). Checkpoints are the board's gray post-its. Change both together.
 
-CARD_STATUS = {
-    "done": ("Complete", "#257de0"),
-    "testing": ("Testing", "#257de0"),
+STEP_STATUS = {
+    "done": ("Done", "#257de0"),
+    "testing": ("Phone test", "#257de0"),
     "todo": ("To do", "#888888"),
-    "open": ("Open question", "#c4472b"),
 }
 
-PHASES = [
+STAGES = [
     {
         "title": "Setup and research",
         "status": "progress",
         "what": "Create the app, get access to the parts data, and find out whether the idea is feasible before building it.",
-        "cards": [
-            ("Git repo + project", "done", "Expo project, with keys kept out of Git."),
-            ("Study BrickRecognizer", "done", "The service is really called Brickognize. See docs/research/brickognize.md."),
-            ("Pick 3 test sets", "done", "42678, 31392 and 11045: an easy to hard ladder."),
-            ("Rebrickable API key", "done", "Free key, stored in .env."),
-            ("Test a set's parts call", "done", "Two calls, about 2 seconds a set."),
-            ("Supabase project", "done", "Created, with its keys in .env. Nothing in the app uses it yet."),
-            ("Install Expo + Hello World", "testing", "Replaced by the real screens since."),
-            ("Sketch 3 core screens", "testing", "On the whiteboard: My sets, checklist, Find it."),
-            ("Barcode lookup source?", "testing", "Answer: Brickset. See phase 2."),
+        "steps": [
+            ("Project and repo", "done", "Expo and TypeScript, iPhone first. Keys kept out of Git."),
+            ("Study Brickognize", "done", "It names one loose part per photo. See docs/research/brickognize.md."),
+            ("Test sets and top 50 parts", "done", "42678, 31392 and 11045; data/top50_parts.csv."),
+            ("Rebrickable key and test call", "done", "All three test sets load in about 2 seconds."),
+            ("Supabase project", "done", "Created. Nothing in the app uses it yet."),
+            ("App running on your phone", "testing", "Expo Go, on the same Wi-Fi as the PC."),
+            ("Clean up and merge to main", "todo", "Merged, errors fixed. Left: README, unused files, CI, LICENSE."),
         ],
         "details": [
-            "<b>Finding:</b> Brickognize identifies one part per photo. It can't find a chosen part in a pile, so "
-            "BrickFinder needs its own model. It could still power a later “What is this piece?” feature, if its terms allow.",
+            "<b>Finding:</b> Brickognize can't find a chosen part in a pile, so BrickFinder needs its own model.",
             "<b>Finding:</b> a 2023 paper on the same problem trained on computer-made pictures plus only 20 real photos "
-            "and got 91% on messy real photos. Real photos alone gave 4%. This shapes phase 4.",
+            "and got 91% on messy real photos. Real photos alone gave 4%. This shapes stage 4.",
             "<b>Finding:</b> the piece count on the box can differ from the parts list (237 against 229 for the van), so the "
             "app always shows the parts list's own total.",
+            "<b>Pitfall:</b> Rebrickable allows about one request a second, and can block an address that ignores its “slow down” replies.",
         ],
-        "checkpoint": ["The three research cards are answered in writing", "The first screen has been seen on a phone"],
-        "stands": "the research is written; three cards are still in Testing.",
+        "checkpoint": [
+            "The app opens on your own phone",
+            "main holds the real app, and CI is green on it",
+            "A stranger can run it from the README",
+        ],
+        "stands": "main holds the real app. The phone test, the README and CI are left.",
     },
     {
         "title": "Set registry",
         "status": "progress",
-        "what": "Turn the number on a box into a full parts list, and keep it on the phone.",
-        "cards": [
-            ("Manual set # entry", "testing", "Accepts 31058, 31058-1 and stray spaces."),
-            ("Fetch parts manifest", "testing", "Follows every page of results and includes minifig parts."),
-            ("Parse parts + colors", "testing", "One line per part and colour, spares kept apart."),
-            ("API error handling", "testing", "Seven named errors, each with its own message."),
-            ("Cache set locally", "testing", "A set is downloaded once."),
-            ("Saved sets list", "testing", "Newest first, with progress. Long press removes a set."),
-            ("Barcode scan screen", "todo", "The home screen shows a “coming soon” card."),
-            ("Barcode to set number", "todo", "Needs a table of barcodes."),
+        "what": "Turn the number or barcode on a box into a full parts list, and keep it on the phone.",
+        "steps": [
+            ("Type a set number", "testing", "Accepts 42678, 42678-1 and stray spaces."),
+            ("Parts list download and errors", "testing", "One line per part and colour; a clear message for each error."),
+            ("Saved sets, offline", "testing", "A set is downloaded once. Long press removes it."),
+            ("Hide the Rebrickable key", "todo", "A Supabase function asks Rebrickable, so the key leaves the app."),
+            ("Barcode table from Brickset", "todo", "A script copies the barcodes into Supabase."),
+            ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
         ],
         "details": [
             "<b>Finding:</b> a box barcode does not contain the set number, and Rebrickable has no barcode field. "
-            "Something has to translate one into the other.",
-            "<b>Recommended:</b> copy Brickset's barcodes into a Supabase table with a script, refresh it weekly, and let "
-            "the app look codes up there. Brickset can't be searched by barcode directly.",
+            "Brickset has both, but can't be searched by barcode, so its table has to be copied.",
+            "<b>Bonus of step 11:</b> each list is kept in Supabase too, so a set is fetched once for all users.",
+            "<b>After step 11,</b> make a new Rebrickable key: the old one was in test builds.",
             "<b>Fallback:</b> typing the number always works, so a missing barcode never blocks anyone.",
-            "<b>Needed first:</b> a free Brickset API key, a read of its terms, and a check that the test sets have barcodes.",
         ],
-        "checkpoint": ["All three test sets open by number", "They reopen in flight mode", "Scanning a box opens the right set"],
-        "stands": "everything but the barcode is built.",
+        "checkpoint": [
+            "3 test boxes scan to the right set, or fall back to typing",
+            "No secret key inside the app",
+            "Every saved set opens in airplane mode",
+        ],
+        "stands": "typing, downloading and saving are built. The key and the barcode are left.",
     },
     {
-        "title": "Parts checklist",
+        "title": "Checklist and extras",
         "status": "progress",
         "what": "The working heart of today's app: a list of what the build needs, ticked off piece by piece.",
-        "cards": [
-            ("Part list + thumbnails", "testing", "A “?” stands in for a missing picture."),
-            ("Found / qty counter", "testing", "+ and − on every row, never above what is needed."),
-            ("Filter missing / color", "testing", "Finished lines leave the Missing view."),
-            ("Sort by category", "testing", "Uses Rebrickable's part categories."),
-            ("Progress bar", "testing", "On the checklist and on My sets."),
-            ("Save state (SQLite)", "testing", "Every tap is saved."),
-            ("“Can't find” opens camera", "testing", "Tapping a row opens Find it."),
+        "steps": [
+            ("Checklist and counters", "testing", "+ and − on every row, never above what is needed."),
+            ("Filter and sort", "testing", "Missing or all, one colour, by colour or type."),
+            ("Progress is never lost", "testing", "Every tap is saved in SQLite."),
+            ("“Can't find it?” screen", "testing", "Tapping a row opens Find it."),
+            ("Several sets at once", "testing", "One list for a mixed pile."),
+            ("Spanish and colour-blind mode", "testing", "Letter codes on colours, finished lines struck through."),
+            ("First-run intro", "testing", "Three cards, which can be skipped."),
         ],
         "details": [
             "<b>Decided:</b> counts live in SQLite, because they change on every tap. Set lists change rarely and stay in "
             "simpler storage.",
-            "<b>Decided:</b> the screen changes first and saves afterwards, so tapping always feels instant.",
             "<b>Pitfall handled:</b> with quick taps, an older save finishing late could overwrite a newer count. The app "
             "ignores reloads while its own saves are still under way.",
+            "<b>Part and colour names stay in English</b> in the Spanish version, because they come from Rebrickable.",
+            "<b>Pitfall handled:</b> iPhones discard saved pictures not seen for a week. The app refreshes them each time a set is opened.",
         ],
-        "checkpoint": ["A whole set sorted using only the app", "Counts survive closing and reopening it"],
-        "stands": "all seven cards are built and in Testing.",
+        "checkpoint": [
+            "Every blue step in stages 1–3 tried on a real phone",
+            "Each bug found has an issue or a fix",
+            "One full small set sorted with the app",
+        ],
+        "stands": "all seven steps are built and wait for the phone test.",
     },
     {
-        "title": "Vision dataset",
-        "status": "progress",
+        "title": "Pictures to train the camera",
+        "status": "planned",
         "what": "Make the labelled pictures the model will learn from.",
-        "cards": [
-            ("Pick top 50 parts", "done", "In data/top50_parts.csv, from 4,089 recent sets."),
-            ("Photo rig + white mat", "todo", "Plain background and steady light: 98.7% in the paper, against 91%."),
-            ("Shoot pile photos", "todo", "About 20 real photos, not hundreds."),
-            ("Label in Roboflow", "todo", "Draw a box around each known part."),
-            ("Synthetic renders (LDraw)", "todo", "The main source: labels come free."),
-            ("Augment light + angle", "todo", "Vary the pictures so the model copes with real rooms."),
-            ("Train / val / test split", "todo", "Keep real photos the model never sees, for an honest score."),
+        "steps": [
+            ("Choose the model", "todo", "Your decision. RF-DETR Nano is recommended."),
+            ("Class list", "todo", "One class per shape, starting with 10 and growing to 50."),
+            ("Render script", "todo", "LDraw bricks in Blender. A pilot of 200 pictures first."),
+            ("Render the full set, varied", "todo", "About 20,000 pictures, as in the paper."),
+            ("Photo setup and pile photos", "todo", "20 real photos for training and 30 for testing only."),
+            ("Label the real photos", "todo", "A box around every brick: about 2,000 boxes."),
+            ("Split and version the data", "todo", "The 30 test photos are never used for training."),
         ],
         "details": [
-            "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked in a separate step, which keeps the model at "
+            "<b>The model choice is about licences.</b> RF-DETR Nano is Apache 2.0, so a closed or paid app is fine, but it is a "
+            "bigger file (50–100 MB). YOLO26 Nano is far smaller, but its AGPL licence means publishing the app's code or "
+            "buying a licence. Either one replaces the earlier YOLOv8n plan.",
+            "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked separately (step 32), which keeps the model at "
             "50 classes instead of thousands.",
-            "<b>Suggested:</b> start with 5 to 10 parts, go all the way to a tested model, and only then do all 50. "
-            "It shows early whether the idea works.",
             "<b>Tip:</b> set 11045 is 94% top-50 parts, which makes it the one to photograph.",
         ],
-        "checkpoint": ["Rendered pictures with correct labels", "About 20 labelled real photos", "Test photos set aside"],
-        "stands": "the parts are chosen; no pictures exist yet.",
+        "checkpoint": [
+            "20 random renders and 20 real labels checked by eye",
+            "Every class has 500+ boxes in training",
+            "The 30 test photos are locked away",
+            "Model and licence written down",
+        ],
+        "stands": "not started. The top 50 parts are ready from step 3.",
     },
     {
-        "title": "Model training",
+        "title": "Train and measure the model",
         "status": "planned",
         "what": "Teach a model to find those parts, and measure how well it does.",
-        "cards": [
-            ("Baseline YOLOv8n", "todo", "Small and quick enough for a phone."),
-            ("mAP per part", "todo", "A score for every part, to see which ones fail."),
-            ("Color check stage", "todo", "Compare the colour inside each box with the one wanted."),
+        "steps": [
+            ("First training run", "todo", "10 classes to prove it works, then all 50."),
+            ("Score each part", "todo", "On the 30 real photos. Target: mAP50 of 0.85 on easy ones."),
             ("Fix look-alike parts", "todo", "Plates 1x6 and 1x8 differ only in length."),
-            ("Export TFLite / CoreML", "todo", "The formats Android and iPhone run."),
-            ("Hosted inference API", "todo", "The alternative: run the model on a server."),
-            ("Overlapping pile accuracy", "open", "The known weak spot of this method."),
+            ("Piles that overlap", "todo", "The biggest risk. Measure it early."),
+            ("Colour check", "todo", "Compare the colour inside each box with the one wanted."),
+            ("Export for the phone", "todo", "Target: under 200 ms a picture."),
+            ("Plan B: run it on a server", "todo", "Only if the phone is too slow."),
         ],
         "details": [
             "<b>Look-alikes:</b> use the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse.",
-            "<b>Overlap:</b> the paper left overlapping bricks out, so deep piles are untested. The app already asks people to "
-            "spread the pieces in one layer.",
-            "<b>Decide:</b> on the phone or on a server. On the phone works offline and keeps pictures private. A server is "
-            "easier to update, but needs a connection and costs money to run.",
-            "<b>Check before release:</b> the licence of the YOLOv8 code, because the app is meant to be sold.",
+            "<b>Overlap:</b> the paper left overlapping bricks out, so expect lower scores. The promise may have to be “finds "
+            "pieces spread on a table”, not “finds anything in a bucket”.",
+            "<b>On the phone first:</b> it works offline and keeps pictures private.",
         ],
-        "checkpoint": ["A score per part on real photos", "A decision on phone or server", "One-layer piles work well enough to help"],
+        "checkpoint": [
+            "Score table for 50 parts on real photos, in the repository",
+            "0.85+ on easy photos, or a written reason why not",
+            "The model runs on your phone, or plan B is chosen",
+        ],
         "stands": "not started.",
     },
     {
-        "title": "Camera scanner",
+        "title": "Camera finder",
         "status": "progress",
-        "what": "Point the phone at the pile and see a box around the part.",
-        "cards": [
+        "what": "The core feature: point the phone at the pile and see a box around the part.",
+        "steps": [
             ("Live camera view", "testing", "Preview, light, permission and error handling."),
-            ("Send frame every 500 ms", "todo", "Two looks a second are plenty and save battery."),
-            ("Filter to target part", "todo", "Drop every detection but the wanted one."),
-            ("Draw box overlay", "todo", "On top of the live picture."),
-            ("Haptic + sound on hit", "todo", "A buzz when the part is in view."),
-            ("Mark found from scan", "todo", "Count it without leaving the camera."),
-            ("Low-light warning", "todo", "Suggest the light when the picture is dark."),
+            ("Leave Expo Go: development build", "todo", "Needed to run a model. Paid Apple account for iPhone."),
+            ("Run the model on camera frames", "todo", "About two pictures a second to start."),
+            ("Show only the wanted part", "todo", "Shape, then colour, then the look-alike rule."),
+            ("Draw the boxes", "todo", "Dashed when it is only a “maybe”."),
+            ("Found it: vibration and mark", "todo", "Count it without leaving the camera."),
+            ("Tips when it can't see well", "todo", "Too dark, too far, blurry, or nothing found."),
         ],
         "details": [
-            f"<b>Where it goes:</b> {code('src/components/camera-finder.tsx')} was written for detection to plug into. The rest of "
-            "Find it doesn't need to change.",
-            "<b>Decided:</b> only one preview runs at a time. It stops, and the light goes off, when you leave the screen.",
-            "<b>Depends on phase 5:</b> all six remaining cards need the model, except the low-light warning.",
+            f"<b>Where it goes:</b> {code('src/components/camera-finder.tsx')} is where detection will plug in. The camera package "
+            "changes there (VisionCamera instead of expo-camera).",
+            "<b>Start step 36 early:</b> approval of an Apple developer account can take days.",
+            "<b>Only 50 parts are supported,</b> so the app must say when it can't spot the one you want.",
         ],
-        "checkpoint": ["The box lands on the right part", "Finding a part is faster than by eye"],
+        "checkpoint": [
+            "Find 10 different parts from set 11045 on a table, on your phone",
+            "8 of 10 boxed within 10 seconds",
+            "No crash in 10 minutes of scanning",
+            "“Coming soon” texts removed",
+        ],
         "stands": "the camera view is built; nothing is detected yet.",
     },
     {
-        "title": "Polish and offline",
-        "status": "progress",
-        "what": "Make it pleasant, accessible and dependable. Most of this was done early.",
-        "cards": [
-            ("Spanish + English", "testing", "Follows the phone, or chosen in Settings."),
-            ("Color-blind mode", "testing", "Letter codes on every colour, finished lines struck through."),
-            ("Onboarding flow", "testing", "Three cards on first launch, which can be skipped."),
-            ("Offline parts cache", "testing", "Pictures are saved with the set."),
-            ("Several sets at once", "testing", "One list for a mixed pile."),
-            ("Speed + battery check", "todo", "Worth doing once the camera detects."),
+        "title": "Beta test",
+        "status": "planned",
+        "what": "Put it in other people's hands and learn from what happens.",
+        "steps": [
+            ("Speed and battery", "todo", "Target: under 5% battery for 10 minutes of scanning."),
+            ("Name, trademark and data terms", "todo", "“LEGO” can't be in the name. Read every source's terms."),
+            ("Icon, privacy and crash reports", "todo", "The main icon is still Expo's default."),
+            ("iPhone beta: TestFlight", "todo", "Apple's beta channel."),
+            ("Android beta: Google Play", "todo", "12 testers for 14 days before a new account can publish."),
+            ("Testers and time-to-find", "todo", "5 parts by eye, then 5 with the app, both timed."),
+            ("Fix the top problems", "todo", "Crashes and lost progress first."),
         ],
         "details": [
-            "<b>Part and colour names stay in English</b> in the Spanish version, because Rebrickable only has them in English.",
-            "<b>Pitfall handled:</b> iPhones discard saved pictures not seen for a week. The app refreshes them each time a set is opened.",
+            "<b>Start Google's 14 days early.</b> They can run while bugs are being fixed.",
+            "<b>Time-to-find is the headline number.</b> Target: at least 30% faster with the app.",
+            f"<b>In the code, still missing for this:</b> a build configuration ({code('eas.json')}) and an Android package name in {code('app.json')}.",
         ],
-        "checkpoint": ["Both languages read through by a person", "A colour-blind user has tried it", "Battery use measured while scanning"],
-        "stands": "five of six cards are built and in Testing.",
+        "checkpoint": [
+            "10+ people finished a session",
+            "99%+ of sessions without a crash",
+            "Time-to-find measured with real numbers",
+            "Google's 14 days completed",
+        ],
+        "stands": "not started.",
     },
     {
-        "title": "Beta and launch",
+        "title": "Launch and portfolio",
         "status": "planned",
-        "what": "Put it in other people's hands, learn, and publish.",
-        "cards": [
-            ("TestFlight build", "todo", "Apple's beta channel. Needs a paid developer account."),
-            ("Play internal test", "todo", "The same on Android."),
-            ("Recruit r/lego testers", "todo", "People with real piles."),
-            ("Time-to-find metric", "todo", "Seconds to find a part, with and without the camera."),
-            ("Fix top bugs", "todo", ""),
-            ("Store listing + icon", "todo", "The main icon is still Expo's default."),
-            ("Pro unlock $4.99", "todo", "No payment code exists yet."),
-            ("Public launch", "todo", ""),
-            ("Can't use “LEGO” in name", "open", "It is a trademark. “BrickFinder” avoids it."),
+        "what": "Publish the app, and tell the story of how it was made.",
+        "steps": [
+            ("Free or paid?", "todo", "Your decision. Launching free is recommended."),
+            ("Store page", "todo", "Screenshots, a short video and honest limits, in two languages."),
+            ("Public launch", "todo", "Version 1.0.0 on both stores."),
+            ("README and case study", "todo", "What worked, what failed, and the measured scores."),
+            ("Share it", "todo", "LinkedIn, resume, brick forums."),
+            ("Ideas for version 2", "todo", "Not before 1.0 is out."),
         ],
         "details": [
-            "<b>Not on the board, but needed:</b> the Rebrickable key moved out of the app (section 6), a privacy policy, "
-            f"a build configuration ({code('eas.json')}), and an Android package name in {code('app.json')}.",
-            "<b>Also check</b> that Rebrickable's and Brickset's terms allow a paid app.",
+            "<b>Why free:</b> it avoids licence questions with LEGO and the data sources, and it is still a strong portfolio "
+            "piece. The earlier plan was one saved set free and a $4.99 Pro unlock.",
         ],
-        "checkpoint": ["No secrets inside the app", "Testers find parts faster with the camera", "Both store listings approved"],
+        "checkpoint": [
+            "1.0 is public in at least one store",
+            "README, video and case study are live",
+            "Post and resume line published",
+        ],
         "stands": "not started.",
     },
 ]
 
 NEXT_ACTIONS = [
-    "<b>Test the 22 cards in the Testing column</b> on a phone, with one of the three test sets, and move them to Complete.",
-    "<b>Try detection on a small scale</b> (phases 4 and 5): 5 to 10 parts, computer-made pictures, about 20 real photos. "
-    "It is the riskiest part of the project and everything in phase 6 waits for it.",
-    "<b>Request a Brickset API key</b>, so barcode scanning can go ahead in the meantime.",
+    "<b>Phone test, about 1–2 hours:</b> steps 6, 8–10, 14–20 and 35. The whiteboard lists what to try in each. Write down what fails.",
+    "<b>Fix what failed, then finish step 7:</b> a real README, unused files removed, automatic checks on GitHub, your name in LICENSE.",
+    "<b>Request the Brickset key</b> (step 12), hide the Rebrickable key (11), then add the barcode (12, 13).",
+    "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
 
 
-def phase_cards(cards: list[tuple[str, str, str]]) -> Table:
-    rows = [["Card", "Status", "Notes"]]
-    for name, status, note in cards:
-        label, color = CARD_STATUS[status]
-        rows.append([name, f"<font color='{color}'>{label}</font>", note])
-    return table(rows, [2.0 * inch, 1.0 * inch, 3.5 * inch])
+def step_table(first: int, steps: list[tuple[str, str, str]]) -> Table:
+    rows = [["Step", "Status", "Notes"]]
+    for n, (name, status, note) in enumerate(steps, first):
+        label, color = STEP_STATUS[status]
+        rows.append([f"{n}. {name}", f"<font color='{color}'>{label}</font>", note])
+    return table(rows, [2.35 * inch, 0.85 * inch, 3.3 * inch])
 
 
 def progress_table() -> Table:
-    rows = [["Phase", "Complete", "Testing", "To do", "Cards"]]
-    total = dict.fromkeys(("done", "testing", "todo"), 0)
-    for n, ph in enumerate(PHASES, 1):
-        k = {s: sum(1 for c in ph["cards"] if c[1] == s) for s in total}
-        # the barcode question sits in Testing but isn't one of the board's 57 cards; it is counted here
-        rows.append([f"{n}. {ph['title']}", *(str(k[s] or "–") for s in total), str(sum(k.values()))])
+    rows = [["Stage", "Steps", "Done", "Phone test", "To do"]]
+    total, first = dict.fromkeys(STEP_STATUS, 0), 1
+    for n, stage in enumerate(STAGES, 1):
+        k = {s: sum(1 for st in stage["steps"] if st[1] == s) for s in total}
+        last = first + len(stage["steps"]) - 1
+        rows.append([f"{n}. {stage['title']}", f"{first}–{last}", *(str(k[s] or "–") for s in total)])
+        first = last + 1
         for s in total:
             total[s] += k[s]
-    rows.append(["<b>All</b>", *(f"<b>{v}</b>" for v in total.values()), f"<b>{sum(total.values())}</b>"])
+    rows.append(["<b>All</b>", f"<b>{first - 1}</b>", *(f"<b>{v}</b>" for v in total.values())])
     return table(rows, [2.9 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch])
 
 
@@ -665,8 +693,8 @@ def progress_table() -> Table:
 
 
 def story() -> list:
-    cards = [c for ph in PHASES for c in ph["cards"]]
-    done, testing, todo = (sum(1 for c in cards if c[1] == s) for s in ("done", "testing", "todo"))
+    all_steps = [st for stage in STAGES for st in stage["steps"]]
+    done, testing, todo = (sum(1 for st in all_steps if st[1] == k) for k in STEP_STATUS)
     today = date.today()
     s: list = []
 
@@ -676,7 +704,7 @@ def story() -> list:
         P("BrickFinder", "title"),
         P("A guide to what the app does, why, and how it is built", "subtitle"),
         P(
-            f"Status: in progress · {done} cards done, {testing} in testing, {todo} to do · "
+            f"Status: in progress · {done} of {len(all_steps)} steps done, {testing} to test, {todo} to do · "
             f"{today:%b} {today.day}, {today.year}",
             "subtitle",
         ),
@@ -704,12 +732,12 @@ def story() -> list:
             "piece of work left. There is no training data and no model so far."
         ),
         Spacer(1, 6),
-        P("Progress by phase", "h2"),
+        P("Progress by stage", "h2"),
         progress_table(),
         Spacer(1, 4),
         P(
-            "Counted from the whiteboard's columns. “Testing” means the code is written and the card is waiting to be "
-            "confirmed. Two open questions, overlapping piles and the LEGO trademark, are not counted.",
+            "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
+            "phone. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
@@ -752,7 +780,8 @@ def story() -> list:
         P("What finished looks like", "h2"),
         callout(
             "Someone types or scans a set, spreads the pile in one layer, and finds a missing part faster with the camera "
-            "than by eye. The app is on the App Store and Google Play, with a $4.99 Pro unlock."
+            "than by eye: 8 of 10 parts on a table within 10 seconds. At least 10 testers have used it, version 1.0 is public in at "
+            "least one store, and the README, video and case study are linked from your resume and LinkedIn."
         ),
         PageBreak(),
     ]
@@ -776,12 +805,13 @@ def story() -> list:
         ["Supabase", "A hosted database. Meant for the barcode table and for keeping the Rebrickable key safe."],
         ["Object detection", "Finding things in a picture and drawing a box around each one."],
         ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
-        ["YOLOv8n", "A small, fast detection model that suits phones."],
+        ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone."],
         ["Class", "One kind of thing the model can recognise. Here, one part shape."],
         ["Synthetic render", "A picture made by a computer from a 3D model. The computer knows where every brick is, so it needs no labelling by hand."],
         ["LDraw", "A free library of 3D brick models."],
         ["mAP", "Mean average precision, the usual score for detection. Higher is better."],
-        ["TFLite, CoreML", "The model formats used by Android and iPhone."],
+        ["ExecuTorch", "The tool that will run the model on the phone, on iPhone and Android."],
+        ["Expo Go, development build", "Expo's ready-made app for trying a project; your own version of it, needed once the app has a model."],
         ["EAS, TestFlight", "Expo's service for building the app; Apple's channel for beta testers."],
     ]
     s += [P("2. Terms used in this guide", "h1"), table(terms, [1.75 * inch, 4.75 * inch]), PageBreak()]
@@ -950,20 +980,22 @@ def story() -> list:
         PageBreak(),
     ]
 
-    # 4. Phases
+    # 4. Stages
     s += [
-        P("4. The plan, phase by phase", "h1"),
+        P("4. The plan, step by step", "h1"),
         P(
-            "The phases and cards are those of the whiteboard. Phases overlap: most of phase 7 was done before phase 4. "
-            "The gray checkpoints are not on the board. They are this guide's suggestion of what should be true before a "
-            "phase is called finished."
+            f"The {len(all_steps)} steps, their numbers and the gray checkpoints are those of the whiteboard, which has the full "
+            "instructions for each step. Don't leave a stage until its checkpoint is true. This section adds what was "
+            "found and decided."
         ),
     ]
-    for n, ph in enumerate(PHASES, 1):
-        block = step(n, ph["title"], ph["status"], ph["what"], ph["details"])
+    first = 1
+    for n, stage in enumerate(STAGES, 1):
+        block = step(n, stage["title"], stage["status"], stage["what"], stage["details"])
         head, gap, what, details = block[0]._content
-        s += [KeepTogether([head, gap, what, phase_cards(ph["cards"])]), Spacer(1, 8), details, Spacer(1, 6)]
-        s += checkpoint(f"Checkpoint {n}", ph["checkpoint"], f"Where it stands: {ph['stands']}")
+        s += [KeepTogether([head, gap, what, step_table(first, stage["steps"])]), Spacer(1, 8), details, Spacer(1, 6)]
+        s += checkpoint(f"Checkpoint {n}", stage["checkpoint"], f"Where it stands: {stage['stands']}")
+        first += len(stage["steps"])
 
     # 5. Running it
     s += [
@@ -1094,7 +1126,7 @@ python docs/build_guide.py
                         "Brickset. <link href='https://brickset.com/article/52664/api-version-3-documentation' color='#257de0'>API "
                         "version 3 documentation</link>.",
                         "Expo. <link href='https://docs.expo.dev/versions/v58.0.0/' color='#257de0'>SDK 58 documentation</link>.",
-                        f"In the repository: {code('docs/research/')}, with the full notes behind phases 1, 2, 4 and 5.",
+                        f"In the repository: {code('docs/research/')}, with the full notes behind stages 1, 2, 4 and 5.",
                     ]
                 ),
                 Spacer(1, 4),
