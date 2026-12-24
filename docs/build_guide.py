@@ -454,7 +454,7 @@ STAGES = [
             ("Test sets and top 50 parts", "done", "42678, 31392 and 11045; data/top50_parts.csv."),
             ("Rebrickable key and test call", "done", "All three test sets load in about 2 seconds."),
             ("Supabase project", "done", "Created. Nothing in the app uses it yet."),
-            ("App running on your phone", "testing", "Expo Go, on the same Wi-Fi as the PC."),
+            ("App running on your phone", "done", "Tested on an iPhone with Expo Go on December 24, 2026."),
             ("Clean up and merge to main", "todo", "Merged, errors fixed. Left: README, unused files, CI, LICENSE."),
         ],
         "details": [
@@ -470,16 +470,16 @@ STAGES = [
             "main holds the real app, and CI is green on it",
             "A stranger can run it from the README",
         ],
-        "stands": "main holds the real app. The phone test, the README and CI are left.",
+        "stands": "main holds the real app and it runs on a phone. The README and CI are left.",
     },
     {
         "title": "Set registry",
         "status": "progress",
         "what": "Turn the number or barcode on a box into a full parts list, and keep it on the phone.",
         "steps": [
-            ("Type a set number", "testing", "Accepts 42678, 42678-1 and stray spaces."),
-            ("Parts list download and errors", "testing", "One line per part and colour; a clear message for each error."),
-            ("Saved sets, offline", "testing", "A set is downloaded once. Long press removes it."),
+            ("Type a set number", "done", "Accepts 42678, 42678-1 and stray spaces."),
+            ("Parts list download and errors", "done", "One line per part and colour; a clear message for each error."),
+            ("Saved sets, offline", "done", "A set is downloaded once. Long press removes it."),
             ("Hide the Rebrickable key", "todo", "A Supabase function asks Rebrickable, so the key leaves the app."),
             ("Barcode table from Brickset", "todo", "A script copies the barcodes into Supabase."),
             ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
@@ -496,20 +496,20 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "typing, downloading and saving are built. The key and the barcode are left.",
+        "stands": "typing, downloading and saving work on the phone. The key and the barcode are left.",
     },
     {
         "title": "Checklist and extras",
-        "status": "progress",
+        "status": "done",
         "what": "The working heart of today's app: a list of what the build needs, ticked off piece by piece.",
         "steps": [
-            ("Checklist and counters", "testing", "+ and − on every row, never above what is needed."),
-            ("Filter and sort", "testing", "Missing or all, one colour, by colour or type."),
-            ("Progress is never lost", "testing", "Every tap is saved in SQLite."),
-            ("“Can't find it?” screen", "testing", "Tapping a row opens Find it."),
-            ("Several sets at once", "testing", "One list for a mixed pile."),
-            ("Spanish and colour-blind mode", "testing", "Letter codes on colours, finished lines struck through."),
-            ("First-run intro", "testing", "Three cards, which can be skipped."),
+            ("Checklist and counters", "done", "+ and − on every row, never above what is needed."),
+            ("Filter and sort", "done", "Missing or all, one colour, by colour or type."),
+            ("Progress is never lost", "done", "Every tap is saved in SQLite."),
+            ("“Can't find it?” screen", "done", "Tapping a row opens Find it."),
+            ("Several sets at once", "done", "One list for a mixed pile."),
+            ("Spanish and colour-blind mode", "done", "Letter codes on colours, finished lines struck through."),
+            ("First-run intro", "done", "Three cards, which can be skipped."),
         ],
         "details": [
             "<b>Decided:</b> counts live in SQLite, because they change on every tap. Set lists change rarely and stay in "
@@ -524,7 +524,7 @@ STAGES = [
             "Each bug found has an issue or a fix",
             "One full small set sorted with the app",
         ],
-        "stands": "all seven steps are built and wait for the phone test.",
+        "stands": "all seven steps are built and tested on an iPhone.",
     },
     {
         "title": "Pictures to train the camera",
@@ -586,7 +586,7 @@ STAGES = [
         "status": "progress",
         "what": "The core feature: point the phone at the pile and see a box around the part.",
         "steps": [
-            ("Live camera view", "testing", "Preview, light, permission and error handling."),
+            ("Live camera view", "done", "Preview, light, permission and error handling."),
             ("Leave Expo Go: development build", "todo", "Needed to run a model. Paid Apple account for iPhone."),
             ("Run the model on camera frames", "todo", "About two pictures a second to start."),
             ("Show only the wanted part", "todo", "Shape, then colour, then the look-alike rule."),
@@ -606,7 +606,7 @@ STAGES = [
             "No crash in 10 minutes of scanning",
             "“Coming soon” texts removed",
         ],
-        "stands": "the camera view is built; nothing is detected yet.",
+        "stands": "the camera view works on the phone; nothing is detected yet.",
     },
     {
         "title": "Beta test",
@@ -660,8 +660,7 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Phone test, about 1–2 hours:</b> steps 6, 8–10, 14–20 and 35, as described on the whiteboard.",
-    "<b>Fix what failed, then finish step 7:</b> README, unused files, automatic checks, LICENSE.",
+    "<b>Finish step 7:</b> README, unused files, automatic checks, LICENSE.",
     "<b>Request the Brickset key</b> (12), hide the Rebrickable key (11), then add the barcode (13).",
     "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
 ]
@@ -694,7 +693,7 @@ def progress_table() -> Table:
 
 def story() -> list:
     all_steps = [st for stage in STAGES for st in stage["steps"]]
-    done, testing, todo = (sum(1 for st in all_steps if st[1] == k) for k in STEP_STATUS)
+    done, todo = (sum(1 for st in all_steps if st[1] == k) for k in ("done", "todo"))
     today = date.today()
     s: list = []
 
@@ -704,7 +703,7 @@ def story() -> list:
         P("BrickFinder", "title"),
         P("A guide to what the app does, why, and how it is built", "subtitle"),
         P(
-            f"Status: in progress · {done} of {len(all_steps)} steps done, {testing} to test, {todo} to do · "
+            f"Status: in progress · {done} of {len(all_steps)} steps done, {todo} to do · "
             f"{today:%b} {today.day}, {today.year}",
             "subtitle",
         ),
@@ -737,7 +736,7 @@ def story() -> list:
         Spacer(1, 4),
         P(
             "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
-            "phone. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
+            "phone. Everything built so far was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
@@ -1020,6 +1019,11 @@ npx expo install --fix     # bring packages to the versions Expo expects
         P(
             f"After changing {code('.env')}, restart {code('npx expo start')}: the values are built into the app. If the phone's "
             "Expo Go app doesn't support this Expo version, make a development build instead."
+        ),
+        P(
+            f"If Expo Go asks you to sign in, run {code('npx expo login')} on the PC, sign in to Expo Go with the same account, and "
+            "start again. If the phone can't reach the PC, add "
+            f"{code('--tunnel ngrok')} (it needs {code('@expo/ngrok')}). Turn the tunnel off afterwards: anyone with its address can open the app."
         ),
         P("Scripts for the data:"),
         listing(
