@@ -8,7 +8,6 @@ import FindPartScreen from '@/app/(home)/set/[setNum]/find';
 import SetScreen from '@/app/(home)/set/[setNum]/index';
 import { __resetForTests } from '@/lib/found-store';
 
-// eslint-disable-next-line import/no-unresolved -- jest's manual mock in __mocks__/
 import { __camera } from '../__mocks__/expo-camera';
 import { jsonResponse, rawSet, row } from './fixtures';
 
