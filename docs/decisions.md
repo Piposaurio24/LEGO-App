@@ -4,7 +4,7 @@ Choices that would be expensive to undo, with the reasons and the sources. Newes
 
 ## 1. Camera model: RF-DETR Nano
 
-**Status: proposed, waiting for approval.** Researched 2026-12-25 (step 21).
+**Status: approved on 2026-12-25** (step 21).
 
 **Decision:** train RF-DETR Nano to find the bricks, and run it on the phone with `react-native-executorch`.
 
