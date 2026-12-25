@@ -90,18 +90,18 @@ def draw_screens_figure() -> None:
     t(a, 9, 83.4, "e.g. 31058", c=grey)
     _box(a, 7, 70, 36, 7.5, blue)
     t(a, 25, 73.6, "Find parts", c="#ffffff", ha="center", fontweight="bold")
-    t(a, 5, 61, "Saved", fontweight="bold")
-    for y, name, sub, f in ((46, "Pet Accessories Van", "42678-1", 0.55), (32, "Music Decor Piano", "31392-1", 0.2)):
+    _box(a, 4, 54, 42, 9, "#ffffff", blue, r=2, lw=0.9)
+    t(a, 25, 58.5, "Scan box barcode", 5.8, blue, ha="center", fontweight="bold")
+    t(a, 5, 49, "Saved", fontweight="bold")
+    for y, name, sub, f in ((34, "Pet Accessories Van", "42678-1", 0.55), (20, "Music Decor Piano", "31392-1", 0.2)):
         _box(a, 4, y, 42, 12, pale, r=2)
         _box(a, 6, y + 2, 9, 8, "#ffffff")
         t(a, 17, y + 9, name, 5.8)
         t(a, 17, y + 5.5, sub, 5.4, grey)
         a.add_patch(Rectangle((17, y + 2), 26, 1.2, color="#E0E1E6"))
         a.add_patch(Rectangle((17, y + 2), 26 * f, 1.2, color=blue))
-    _box(a, 4, 19, 42, 9, "#ffffff", blue, r=2, lw=0.9)
-    t(a, 25, 23.5, "Sort several sets together", 5.8, blue, ha="center", fontweight="bold")
-    _box(a, 4, 6, 42, 9, "#f8f8fa", r=2)
-    t(a, 25, 10.5, "Scan box barcode (coming soon)", 5.4, "#a0a0a0", ha="center")
+    _box(a, 4, 7, 42, 9, "#ffffff", blue, r=2, lw=0.9)
+    t(a, 25, 11.5, "Sort several sets together", 5.8, blue, ha="center", fontweight="bold")
 
     b = axes[1]
     t(b, 5, 93, "126 / 229", 10, fontweight="bold")
@@ -389,7 +389,7 @@ def listing(text: str) -> Paragraph:
 
 def flow_diagram() -> Table:
     boxes = [  # (name, description, built yet?)
-        ("Set number", "Typed on<br/>My sets", True),
+        ("Set number", "Typed, or<br/>scanned", True),
         ("Fetch", "Our server:<br/>set + parts", True),
         ("Parse", "One line per<br/>part + colour", True),
         ("Save", "On the phone,<br/>works offline", True),
@@ -474,7 +474,7 @@ STAGES = [
     },
     {
         "title": "Set registry",
-        "status": "progress",
+        "status": "done",
         "what": "Turn the number or barcode on a box into a full parts list, and keep it on the phone.",
         "steps": [
             ("Type a set number", "done", "Accepts 42678, 42678-1 and stray spaces."),
@@ -482,7 +482,7 @@ STAGES = [
             ("Saved sets, offline", "done", "A set is downloaded once. Long press removes it."),
             ("Hide the Rebrickable key", "done", "A Supabase function holds the key. A search of the built app finds no key."),
             ("Barcode table from Brickset", "done", "18,181 barcodes for 11,817 sets, from 2000 on."),
-            ("Barcode scan screen", "todo", "Replaces the “coming soon” card on My sets."),
+            ("Barcode scan screen", "done", "Opens the set. If the barcode is unknown, it offers typing."),
         ],
         "details": [
             "<b>Finding:</b> a box barcode does not contain the set number, and Rebrickable has no barcode field. "
@@ -493,13 +493,14 @@ STAGES = [
             "<b>Bonus of step 11:</b> each list is kept in Supabase too, so a set is fetched once for all users. In the live test, a set took 3 to 5 seconds the first time and under 1 second after that.",
             "<b>New key:</b> the server uses a new Rebrickable key. Delete the old one, which was in test builds.",
             "<b>Fallback:</b> typing the number always works, so a missing barcode never blocks anyone.",
+            "<b>Shared barcodes:</b> a few belong to several sets. The app then asks which one is yours.",
         ],
         "checkpoint": [
             "3 test boxes scan to the right set, or fall back to typing",
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "typing, downloading and saving work on the phone, the key is on the server, and the barcode table is filled. The scan screen is left.",
+        "stands": "all six steps are built and tested on an iPhone.",
     },
     {
         "title": "Checklist and extras",
@@ -598,7 +599,7 @@ STAGES = [
             ("Tips when it can't see well", "todo", "Too dark, too far, blurry, or nothing found."),
         ],
         "details": [
-            f"<b>Where it goes:</b> {code('src/components/camera-finder.tsx')} is where detection will plug in. The camera package "
+            f"<b>Where it goes:</b> {code('src/components/live-camera.tsx')} is where detection will plug in. The camera package "
             "changes there (VisionCamera instead of expo-camera).",
             "<b>Start step 36 early:</b> approval of an Apple developer account can take days.",
             "<b>Only 50 parts are supported,</b> so the app must say when it can't spot the one you want.",
@@ -663,8 +664,8 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Add the barcode scan screen</b> (step 13).",
-    "<b>Choose the model</b> (step 21) and start the render pilot (step 23).",
+    "<b>Record the choice of model</b> (step 21).",
+    "<b>Write the class list</b> (step 22) and start the render pilot (step 23).",
 ]
 
 
@@ -728,8 +729,8 @@ def story() -> list:
     s += [
         P("Where the project stands", "h1"),
         callout(
-            "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number, "
-            "get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
+            "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number "
+            "or scan the box, get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
             "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
             "piece of work left. There is no training data and no model so far."
         ),
@@ -739,7 +740,7 @@ def story() -> list:
         Spacer(1, 4),
         P(
             "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
-            "phone. Everything built so far was tested on an iPhone on December 24, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
+            "phone. Everything built so far was tested on an iPhone, most recently on December 25, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
@@ -767,7 +768,7 @@ def story() -> list:
         ),
         bullets(
             [
-                "<b>Which pieces?</b> Type the set number and the app lists every part, with its picture, colour and "
+                "<b>Which pieces?</b> Type the set number or scan the box, and the app lists every part, with its picture, colour and "
                 "quantity. Tap + as you find them. <i>This works today.</i>",
                 "<b>Where is it?</b> Tap a part you can't find, hold the phone over the pile, and the app draws a box around "
                 "it. <i>This is planned.</i>",
@@ -804,7 +805,7 @@ def story() -> list:
         ["Screen, component, hook", "A page of the app; a reusable piece of a page; a function that gives a page its data."],
         ["SQLite", "A small database inside the phone. Holds the found counts."],
         ["AsyncStorage", "Simple named storage on the phone. Holds the saved sets and the settings."],
-        ["Supabase", "A hosted database. It keeps the Rebrickable key the shared parts lists and the barcode table."],
+        ["Supabase", "A hosted database. It keeps the Rebrickable key, the shared parts lists and the barcode table."],
         ["Object detection", "Finding things in a picture and drawing a box around each one."],
         ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
         ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone."],
@@ -829,11 +830,12 @@ def story() -> list:
             [
                 ["Step", "What happens", "Code (in src/)"],
                 ["Set number", "“ 31058 - 1” is tidied into 31058-1. Anything that can't be a set number is refused with a hint.", "app/(home)/index.tsx<br/>lib/parts.ts"],
+                ["Barcode", "Instead of typing: the camera reads the box, and our barcode table gives the set number.", "app/(home)/scan.tsx<br/>lib/barcodes.ts"],
                 ["Fetch", "One request to our Supabase function. It answers from its own table, or asks Rebrickable and saves the answer.", "lib/set-api.ts"],
                 ["Parse", "Repeated rows are merged into one line per part and colour. Spares are kept apart.", "lib/parts.ts"],
                 ["Save", "The list is stored on the phone and its pictures are downloaded in the background.", "lib/set-store.ts<br/>lib/offline-images.ts"],
                 ["Checklist", "Filter, group, count. Every tap is saved.", "components/checklist-view.tsx<br/>lib/checklist.ts<br/>lib/found-store.ts"],
-                ["Spot it", "Today: a live camera view with a light. Planned: boxes on the part.", "components/camera-finder.tsx"],
+                ["Spot it", "Today: a live camera view with a light. Planned: boxes on the part.", "components/find-part-view.tsx<br/>components/live-camera.tsx"],
             ],
             [0.95 * inch, 3.35 * inch, 2.2 * inch],
         ),
@@ -857,7 +859,8 @@ def story() -> list:
                 table(
                     [
                         ["Address", "Screen", "What you can do"],
-                        ["/", "My sets", "Type a number, reopen or remove a saved set, pick sets to combine"],
+                        ["/", "My sets", "Type a number, start a scan, reopen or remove a saved set, pick sets to combine"],
+                        ["/scan", "Scan box barcode", "Point the camera at the box to open its set, or go back to typing"],
                         ["/set/42678-1", "Checklist", "Count pieces, filter by missing or colour, group by colour or type"],
                         ["/set/42678-1/find", "Find it", "See one part, use the camera, count it or mark all found"],
                         ["/combo?sets=…", "Several sets", "The same checklist for a mixed pile"],
@@ -945,7 +948,7 @@ def story() -> list:
                     [1.2 * inch, 1.7 * inch, 3.6 * inch],
                 ),
                 Spacer(1, 4),
-                P("The app sends nothing about the user. It asks our Supabase function for sets, and downloads the pictures from Rebrickable.", "small"),
+                P("The app sends nothing about the user. It asks our Supabase server for sets and barcodes, and downloads the pictures from Rebrickable.", "small"),
             ]
         ),
         KeepTogether(
@@ -1046,7 +1049,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 261 automated tests, 1 to 2 minutes
+npm test                   # 277 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1094,7 +1097,7 @@ python docs/build_guide.py
                 ["Rules", "Merging rows, counting, filters, sharing pieces between sets, barcodes", "parts, checklist, combined, barcodes"],
                 ["Server", "Every error, retries, the saved table, and the app talking to the function", "rebrickable, set-manifest"],
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
-                ["Whole flows", "Type a number, tick parts off, combine sets, camera permission", "sets-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
+                ["Whole flows", "Type a number, scan a box, tick parts off, combine sets, camera permission", "sets-flow, scan-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
                 ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
             ],
             [1.1 * inch, 3.2 * inch, 2.2 * inch],
