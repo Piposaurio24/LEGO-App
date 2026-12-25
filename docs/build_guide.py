@@ -500,7 +500,7 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "all six steps are built and tested on an iPhone.",
+        "stands": "confirmed on December 25, 2026. Of two boxes scanned, one opened the right set. The other, and a product that isn't LEGO, weren't recognised.",
     },
     {
         "title": "Checklist and extras",
@@ -532,10 +532,10 @@ STAGES = [
     },
     {
         "title": "Pictures to train the camera",
-        "status": "planned",
+        "status": "progress",
         "what": "Make the labelled pictures the model will learn from.",
         "steps": [
-            ("Choose the model", "todo", "Your decision. RF-DETR Nano is recommended."),
+            ("Choose the model", "done", "RF-DETR Nano. See docs/decisions.md."),
             ("Class list", "todo", "One class per shape, starting with 10 and growing to 50."),
             ("Render script", "todo", "LDraw bricks in Blender. A pilot of 200 pictures first."),
             ("Render the full set, varied", "todo", "About 20,000 pictures, as in the paper."),
@@ -544,9 +544,12 @@ STAGES = [
             ("Split and version the data", "todo", "The 30 test photos are never used for training."),
         ],
         "details": [
-            "<b>The model choice is about licences.</b> RF-DETR Nano is Apache 2.0, so a closed or paid app is fine, but it is a "
-            "bigger file (50–100 MB). YOLO26 Nano is far smaller, but its AGPL licence means publishing the app's code or "
-            "buying a licence. Either one replaces the earlier YOLOv8n plan.",
+            "<b>Decided:</b> RF-DETR Nano, because its Apache 2.0 licence allows any kind of app, free or paid. YOLO26 Nano is about ten times "
+            "smaller, but its AGPL licence would cover the whole project unless we bought another one.",
+            "<b>Finding:</b> the makers of the phone library measured this model at 8 ms a picture on an iPhone 17 and 14 ms on a "
+            "2022 iPhone SE. On Android it took 153 to 567 ms, so Android may be too slow.",
+            "<b>Pitfall:</b> at the model's normal picture size, a 1x1 brick is only about 8 pixels wide when the photo covers 40 cm. "
+            "A larger size is worth testing in step 28.",
             "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked separately (step 32), which keeps the model at "
             "50 classes instead of thousands.",
             "<b>Tip:</b> set 11045 is 94% top-50 parts, which makes it the one to photograph.",
@@ -557,7 +560,7 @@ STAGES = [
             "The 30 test photos are locked away",
             "Model and licence written down",
         ],
-        "stands": "not started. The top 50 parts are ready from step 3.",
+        "stands": "the model is chosen and its licence is written down. The top 50 parts are ready from step 3.",
     },
     {
         "title": "Train and measure the model",
@@ -664,8 +667,8 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Record the choice of model</b> (step 21).",
-    "<b>Write the class list</b> (step 22) and start the render pilot (step 23).",
+    "<b>Write the class list</b> (step 22).",
+    "<b>Start the render pilot</b> (step 23).",
 ]
 
 
@@ -750,6 +753,7 @@ def story() -> list:
             [
                 "<b>Rebrickable supplies the parts lists.</b> It is free and has every part, colour and picture.",
                 "<b>Offline first.</b> A set is downloaded once and then lives on the phone.",
+                "<b>The camera model is RF-DETR Nano,</b> for its open licence. The reasons are in docs/decisions.md.",
                 "<b>The model learns shapes, not colours.</b> 50 shapes cover 53–94% of the pieces in the test sets.",
                 "<b>Computer-made pictures do most of the training,</b> with a small number of real photos.",
                 "<b>One codebase for iPhone and Android,</b> with Expo. iPhone comes first.",
@@ -808,7 +812,7 @@ def story() -> list:
         ["Supabase", "A hosted database. It keeps the Rebrickable key, the shared parts lists and the barcode table."],
         ["Object detection", "Finding things in a picture and drawing a box around each one."],
         ["Model, training", "The program that does the detecting; teaching it from labelled pictures."],
-        ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone."],
+        ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone. We use RF-DETR Nano."],
         ["Class", "One kind of thing the model can recognise. Here, one part shape."],
         ["Synthetic render", "A picture made by a computer from a 3D model. The computer knows where every brick is, so it needs no labelling by hand."],
         ["LDraw", "A free library of 3D brick models."],
@@ -1116,6 +1120,7 @@ python docs/build_guide.py
                         ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
                         ["src/data/", "Part category names, written by a script", "Done"],
                         ["data/top50_parts.csv", "The parts the model will learn", "Done"],
+                        ["docs/decisions.md", "The big choices, with reasons and sources", "Started"],
                         ["docs/research/", "Notes on barcodes, Brickognize, test sets", "Done"],
                         ["docs/", "This guide, its script and figures", "Started"],
                         ["scripts/", "Checks and data scripts", "Started"],
