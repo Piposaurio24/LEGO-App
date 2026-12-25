@@ -23,6 +23,7 @@ These are chosen as an easy → hard ladder, all from 2025–2026 so they're lik
 | 3 | **11045 Creative Colorful Bricks** (Classic, 2026) | 820 | 11 | 54 | **94%** | Large but almost entirely top-50 parts: best set for the camera and model tests |
 
 - **Set 3 doubles as the photo-shoot set** for "Shoot pile photos": 94% of its pieces are model classes, so nearly every photo is fully useful.
+  **Corrected 2026-12-25:** those pieces are only 5 of the 50 shapes, all plain bricks. Photos need sets 1 and 2 as well. See [class-list.md](class-list.md).
 ## API check (board card "Test a set's parts call")
 
 `node --env-file=.env scripts/research/test-parts-call.mjs <set_num>` works for all 3 sets, with the key in `.env`. Findings for the Phase 2–3 cards:
