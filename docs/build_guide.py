@@ -537,7 +537,7 @@ STAGES = [
         "steps": [
             ("Choose the model", "done", "RF-DETR Nano. See docs/decisions.md."),
             ("Class list", "done", "50 shapes, 75 part numbers. See docs/research/class-list.md."),
-            ("Render script", "todo", "LDraw bricks in Blender. A pilot of 200 pictures first."),
+            ("Render script", "done", "LDraw bricks in Blender. Pilot of 200 pictures. See ml/render/README.md."),
             ("Render the full set, varied", "todo", "About 20,000 pictures, as in the paper."),
             ("Photo setup and pile photos", "todo", "20 real photos for training and 30 for testing only."),
             ("Label the real photos", "todo", "A box around every brick: about 2,000 boxes."),
@@ -555,6 +555,8 @@ STAGES = [
             "<b>Finding:</b> from straight above, a brick and a plate of the same size look identical. The pictures need tilted views, "
             "and the app should ask people to tilt the phone.",
             "<b>Finding:</b> set 11045 is 94% top-50 parts, but only 5 of the 50 shapes. With 42678 and 31392 the photos would cover 41.",
+            "<b>Finding:</b> the 200 pilot pictures hold 9,263 boxes, and the 20 checked by eye were right. At 3.4 seconds a picture, "
+            "20,000 take 17 to 20 hours, so they are made overnight.",
         ],
         "checkpoint": [
             "20 random renders and 20 real labels checked by eye",
@@ -562,7 +564,7 @@ STAGES = [
             "The 30 test photos are locked away",
             "Model and licence written down",
         ],
-        "stands": "the model and the 50 shapes are chosen. The photos wait for real bricks: there are none at hand yet.",
+        "stands": "the model and the 50 shapes are chosen, and the script that makes the pictures works. The photos wait for real bricks: there are none at hand yet.",
     },
     {
         "title": "Train and measure the model",
@@ -669,7 +671,7 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Make the render pilot</b> (step 23): 200 pictures of 10 shapes.",
+    "<b>Render the full set</b> (step 24): about 20,000 varied pictures of all 50 shapes.",
     "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
 ]
 
@@ -817,7 +819,7 @@ def story() -> list:
         ["RF-DETR, YOLO", "Two families of detection models with versions small enough for a phone. We use RF-DETR Nano."],
         ["Class", "One kind of thing the model can recognise. Here, one part shape."],
         ["Synthetic render", "A picture made by a computer from a 3D model. The computer knows where every brick is, so it needs no labelling by hand."],
-        ["LDraw", "A free library of 3D brick models."],
+        ["LDraw", "A free library of 3D brick models (ldraw.org), by its authors, under CC BY 4.0."],
         ["mAP", "Mean average precision, the usual score for detection. Higher is better."],
         ["ExecuTorch", "The tool that will run the model on the phone, on iPhone and Android."],
         ["Expo Go, development build", "Expo's ready-made app for trying a project; your own version of it, needed once the app has a model."],
@@ -1132,7 +1134,8 @@ python docs/build_guide.py
                         ["app.json", "Name, icons, permissions", "Started"],
                         [".github/workflows/ci.yml", "The automatic checks on GitHub", "Done"],
                         ["README.md", "What the app is and how to run it", "Done"],
-                        ["Training pictures and model", "Not in the repository yet", "Planned"],
+                        ["ml/render/", "Makes the labelled pictures that train the model", "Started"],
+                        ["Training pictures and model", "Kept out of the repository, because of their size", "Planned"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
                 ),
