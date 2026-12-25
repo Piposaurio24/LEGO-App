@@ -500,7 +500,7 @@ STAGES = [
             "No secret key inside the app",
             "Every saved set opens in airplane mode",
         ],
-        "stands": "confirmed on December 25, 2026. Of two boxes scanned, one opened the right set. The other, and a product that isn't LEGO, weren't recognised.",
+        "stands": "confirmed on December 25, 2026, with barcode pictures from the web. Of two LEGO barcodes, one opened the right set and one wasn't recognised. Another product wasn't recognised either, as it should be. A real box is still to be tried.",
     },
     {
         "title": "Checklist and extras",
@@ -536,7 +536,7 @@ STAGES = [
         "what": "Make the labelled pictures the model will learn from.",
         "steps": [
             ("Choose the model", "done", "RF-DETR Nano. See docs/decisions.md."),
-            ("Class list", "todo", "One class per shape, starting with 10 and growing to 50."),
+            ("Class list", "done", "50 shapes, 75 part numbers. See docs/research/class-list.md."),
             ("Render script", "todo", "LDraw bricks in Blender. A pilot of 200 pictures first."),
             ("Render the full set, varied", "todo", "About 20,000 pictures, as in the paper."),
             ("Photo setup and pile photos", "todo", "20 real photos for training and 30 for testing only."),
@@ -552,7 +552,9 @@ STAGES = [
             "A larger size is worth testing in step 28.",
             "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked separately (step 32), which keeps the model at "
             "50 classes instead of thousands.",
-            "<b>Tip:</b> set 11045 is 94% top-50 parts, which makes it the one to photograph.",
+            "<b>Finding:</b> from straight above, a brick and a plate of the same size look identical. The pictures need tilted views, "
+            "and the app should ask people to tilt the phone.",
+            "<b>Finding:</b> set 11045 is 94% top-50 parts, but only 5 of the 50 shapes. With 42678 and 31392 the photos would cover 41.",
         ],
         "checkpoint": [
             "20 random renders and 20 real labels checked by eye",
@@ -560,7 +562,7 @@ STAGES = [
             "The 30 test photos are locked away",
             "Model and licence written down",
         ],
-        "stands": "the model is chosen and its licence is written down. The top 50 parts are ready from step 3.",
+        "stands": "the model and the 50 shapes are chosen. The photos wait for real bricks: there are none at hand yet.",
     },
     {
         "title": "Train and measure the model",
@@ -608,7 +610,7 @@ STAGES = [
             "<b>Only 50 parts are supported,</b> so the app must say when it can't spot the one you want.",
         ],
         "checkpoint": [
-            "Find 10 different parts from set 11045 on a table, on your phone",
+            "Find 10 different parts from the class list on a table, on your phone",
             "8 of 10 boxed within 10 seconds",
             "No crash in 10 minutes of scanning",
             "“Coming soon” texts removed",
@@ -667,8 +669,8 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Write the class list</b> (step 22).",
-    "<b>Start the render pilot</b> (step 23).",
+    "<b>Make the render pilot</b> (step 23): 200 pictures of 10 shapes.",
+    "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
 ]
 
 
@@ -1053,7 +1055,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 277 automated tests, 1 to 2 minutes
+npm test                   # 285 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1103,6 +1105,7 @@ python docs/build_guide.py
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
                 ["Whole flows", "Type a number, scan a box, tick parts off, combine sets, camera permission", "sets-flow, scan-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
                 ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
+                ["Class list", "Fixed numbers, no part in two classes", "classes"],
             ],
             [1.1 * inch, 3.2 * inch, 2.2 * inch],
         ),
@@ -1119,7 +1122,8 @@ python docs/build_guide.py
                         ["supabase/", "The server function, and the tables for lists and barcodes", "Started"],
                         ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
                         ["src/data/", "Part category names, written by a script", "Done"],
-                        ["data/top50_parts.csv", "The parts the model will learn", "Done"],
+                        ["data/top50_parts.csv", "The 50 commonest parts", "Done"],
+                        ["data/classes.csv", "The shapes the model will learn, and which look alike", "Done"],
                         ["docs/decisions.md", "The big choices, with reasons and sources", "Started"],
                         ["docs/research/", "Notes on barcodes, Brickognize, test sets", "Done"],
                         ["docs/", "This guide, its script and figures", "Started"],
