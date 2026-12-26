@@ -1,0 +1,51 @@
+class_id,part_num,name,variants,ldraw_file,size_mm,pilot,length_group,height_group,detail_group,sets_2022_2026,in_42678,in_31392,in_11045
+0,3001,Brick 2 x 4,3001a 3001c 3001d 3001e 3556,3001.dat,32 x 16 x 11.2,yes,brick 2xN,2x4,,1154,4,2,256
+1,3003,Brick 2 x 2,3003a 3003b 6223,3003.dat,16 x 16 x 11.2,yes,brick 2xN,2x2,,1352,1,0,160
+2,3004,Brick 1 x 2,3065,3004.dat,16 x 8 x 11.2,yes,brick 1xN,1x2,,1670,4,4,178
+3,3005,Brick 1 x 1,,3005.dat,8 x 8 x 11.2,yes,brick 1xN,1x1,,1441,6,14,130
+4,3010,Brick 1 x 4,3010a 3066,3010.dat,32 x 8 x 11.2,yes,brick 1xN,1x4,,1315,3,11,64
+5,3020,Plate 2 x 4,3020a,3020.dat,32 x 16 x 4.8,yes,plate 2xN,2x4,2x4,2195,2,7,0
+6,3023,Plate 1 x 2,3023a,3023b.dat,16 x 8 x 4.8,yes,plate 1xN,1x2,1x2,2503,15,66,0
+7,3069b,Tile 1 x 2,3069a,3069b.dat,16 x 8 x 3.2,yes,tile 1xN,,1x2,1894,2,19,0
+8,98138,Round tile 1 x 1,,98138.dat,8 x 8 x 3.2,yes,,,round 1x1,1616,10,5,0
+9,4032a,Round plate 2 x 2,4032b,4032a.dat,16 x 16 x 4.8,yes,,,round 2x2,1609,4,2,0
+10,3022,Plate 2 x 2,,3022.dat,16 x 16 x 4.8,,plate 2xN,2x2,2x2,2132,4,7,0
+11,3710,Plate 1 x 4,,3710.dat,32 x 8 x 4.8,,plate 1xN,1x4,1x4,1990,4,8,0
+12,6141,"Round plate 1 x 1, solid stud",,6141.dat,8 x 8 x 4.8,,,,round 1x1,1884,0,2,0
+13,15573,Jumper plate 1 x 2,3794a 3794b,15573.dat,16 x 8 x 4.8,,,,1x2,1830,3,1,0
+14,3021,Plate 2 x 3,,3021.dat,24 x 16 x 4.8,,plate 2xN,,,1812,2,15,0
+15,3024,Plate 1 x 1,,3024.dat,8 x 8 x 4.8,,plate 1xN,1x1,1x1,1765,0,27,0
+16,54200,Cheese slope 1 x 1,,54200.dat,8 x 8 x 6.2,,cheese slope,,1x1,1725,0,0,0
+17,3795,Plate 2 x 6,,3795.dat,48 x 16 x 4.8,,plate 2xN,,,1664,3,1,0
+18,11477,Curved slope 2 x 1,,11477.dat,16 x 8 x 6.4,,curved slope,,,1574,4,2,0
+19,35480,"Plate 1 x 2, rounded ends",,35480.dat,16 x 8 x 4.8,,,,1x2,1564,14,1,0
+20,3666,Plate 1 x 6,,3666.dat,48 x 8 x 4.8,,plate 1xN,,1x6,1535,2,12,0
+21,85984,Cheese slope 1 x 2,,85984.dat,16 x 8 x 6.2,,cheese slope,,1x2,1524,1,0,0
+22,3623,Plate 1 x 3,,3623.dat,24 x 8 x 4.8,,plate 1xN,,1x3,1498,0,2,0
+23,85861,"Round plate 1 x 1, open stud",,85861.dat,8 x 8 x 4.8,,,,round 1x1,1489,4,6,0
+24,15068,Curved slope 2 x 2,,15068.dat,16 x 16 x 6.4,,curved slope,,2x2,1484,0,2,0
+25,3070b,Tile 1 x 1,3070a,3070b.dat,8 x 8 x 3.2,,tile 1xN,,1x1,1466,0,7,0
+26,2431,Tile 1 x 4,,2431.dat,32 x 8 x 3.2,,tile 1xN,,1x4,1466,0,6,0
+27,25269,Quarter tile 1 x 1,,25269.dat,8 x 8 x 3.2,,,,,1393,4,13,0
+28,3068b,Tile 2 x 2,3068a,3068b.dat,16 x 16 x 3.2,,tile 2xN,,2x2,1368,1,8,0
+29,2420,Corner plate 2 x 2,,2420.dat,16 x 16 x 4.8,,,,,1333,0,0,0
+30,87079,Tile 2 x 4,,87079.dat,32 x 16 x 3.2,,tile 2xN,,2x4,1274,2,11,0
+31,87580,Jumper plate 2 x 2,,87580.dat,16 x 16 x 4.8,,,,2x2,1274,1,0,0
+32,3062b,Round brick 1 x 1,,3062b.dat,8 x 8 x 11.2,,,,round 1x1,1228,0,0,0
+33,11211,"Brick 1 x 2, 2 side studs",,11211.dat,16 x 9.6 x 11.2,,,1x2,1x2 side studs,1229,0,2,0
+34,20482,Round tile 1 x 1 with bar,,20482.dat,8 x 8 x 6.4,,,,round 1x1,1177,6,0,0
+35,3034,Plate 2 x 8,3034a,3034.dat,64 x 16 x 4.8,,plate 2xN,,,1173,0,0,0
+36,33909,"Plate 2 x 2, 2 studs",,33909.dat,16 x 16 x 4.8,,,,2x2,1172,0,0,0
+37,18674,Round jumper plate 2 x 2,,18674.dat,16 x 16 x 4.8,,,,round 2x2,1173,4,4,0
+38,99780,Bracket 1 x 2 - 1 x 2 up,,99780.dat,16 x 11.2 x 8,,,,1x2 side studs,1158,0,1,0
+39,15712,Tile 1 x 1 with clip,2555,15712.dat,8 x 8 x 7.2,,,,1x1,1149,0,0,0
+40,63864,Tile 1 x 3,,63864.dat,24 x 8 x 3.2,,tile 1xN,,1x3,1130,8,4,0
+41,6636,Tile 1 x 6,,6636.dat,48 x 8 x 3.2,,tile 1xN,,1x6,1113,1,0,0
+42,61332,Technic pin,2780,61332.dat,16 x 6.4 x 5.9,,,,,1109,0,2,0
+43,59900,Cone 1 x 1,4589,59900.dat,8 x 8 x 11.2,,,,round 1x1,1098,0,1,0
+44,41740,"Plate 1 x 4, 2 studs",92593,41740.dat,32 x 8 x 4.8,,,,1x4,1077,0,11,0
+45,87087,"Brick 1 x 1, 1 side stud",,87087.dat,9.6 x 8 x 11.2,,,1x1,,1076,2,0,0
+46,99207,Bracket 1 x 2 - 2 x 2 up,,99207.dat,16 x 11.2 x 16,,,,1x2 side studs,1070,1,5,0
+47,3460,Plate 1 x 8,,3460.dat,64 x 8 x 4.8,,plate 1xN,,,1053,0,0,0
+48,2412b,Grille tile 1 x 2,2412a,2412b.dat,16 x 8 x 3.2,,,,1x2,1045,0,0,0
+49,3031,Plate 4 x 4,,3031.dat,32 x 32 x 4.8,,,,,1025,0,0,0
