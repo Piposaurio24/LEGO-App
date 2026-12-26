@@ -86,6 +86,7 @@ Set number → our Supabase function → Rebrickable (only the first time anyone
 | `src/i18n/` | Every text, in English and Spanish |
 | `docs/` | The [project guide](docs/BrickFinder_project_guide.pdf) and research notes |
 | `data/` | The 50 most common parts, and the list of shapes the camera model will learn |
+| `ml/render/` | Makes the [practice pictures](ml/render/README.md) for the camera model |
 
 The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in detail, with the plan and the decisions so far.
 
@@ -96,7 +97,7 @@ The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in 
 
 ## Credits
 
-Parts data and pictures come from [Rebrickable](https://rebrickable.com), and barcodes from [Brickset](https://brickset.com). Built with [Expo](https://expo.dev).
+Parts data and pictures come from [Rebrickable](https://rebrickable.com), and barcodes from [Brickset](https://brickset.com). The practice pictures for the camera model use 3D models from the [LDraw Parts Library](https://library.ldraw.org), by its authors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Built with [Expo](https://expo.dev).
 
 LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this project.
 
