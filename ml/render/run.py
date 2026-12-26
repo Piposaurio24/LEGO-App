@@ -27,7 +27,7 @@ stop = threading.Event()
 
 
 def finished(out: Path) -> set[int]:
-    return {int(p.stem) for p in out.glob("*.json") if re.fullmatch(r"\d{6}", p.stem)}
+    return {int(p.stem) for p in (out / "labels").glob("*.json") if re.fullmatch(r"\d{6}", p.stem)}
 
 
 def render(options: list[str], log: Path, minutes: float) -> bool:

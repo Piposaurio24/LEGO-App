@@ -409,7 +409,7 @@ def find_boxes(labels: np.ndarray, bricks: list, camera) -> list[dict]:
 
 def write_coco(out: Path, classes: list[dict]) -> dict:
     images, annotations = [], []
-    for path in sorted(p for p in out.glob("*.json") if re.fullmatch(r"\d{6}\.json", p.name)):
+    for path in sorted(p for p in (out / "labels").glob("*.json") if re.fullmatch(r"\d{6}\.json", p.name)):
         one = json.loads(path.read_text())
         images.append(one["image"])
         for box in one["boxes"]:
@@ -442,7 +442,8 @@ def main() -> None:
         classes = [c for c in csv.DictReader(f) if a.all_classes or c["pilot"] == "yes"]
     with open(ROOT / "data" / "other_parts.csv", encoding="utf-8") as f:
         other_files = [] if a.no_others else [p["ldraw_file"] for p in csv.DictReader(f)]
-    a.out.mkdir(parents=True, exist_ok=True)
+    labels = a.out / "labels"  # a folder of their own: FAT32 drives allow about 32,000 of these files per folder
+    labels.mkdir(parents=True, exist_ok=True)
     print("Rendering on:", set_up(), flush=True)
     open_library(a.library)
     brick, label = brick_material(), label_material()
@@ -455,7 +456,7 @@ def main() -> None:
         photo = Path(temp) / "photo.png"
         for n in range(a.start, a.start + a.count):
             name = f"{n:06d}"
-            if (a.out / f"{name}.json").exists():
+            if (labels / f"{name}.json").exists():
                 continue
             rng = np.random.default_rng([a.seed, n])
             bricks, camera, scene = build(rng, meshes, others, a.bricks)
@@ -470,9 +471,9 @@ def main() -> None:
             jpeg, faults = phone_photo(np.random.default_rng([a.seed, n, 1]), Image.open(photo).convert("RGB"))
             (a.out / f"{name}.jpg").write_bytes(jpeg)
             image = {"id": n, "file_name": f"{name}.jpg", "width": SIZE, "height": SIZE, **scene, **faults}
-            unfinished = a.out / f"{name}.tmp"  # so that stopping never leaves half a file
+            unfinished = labels / f"{name}.tmp"  # so that stopping never leaves half a file
             unfinished.write_text(json.dumps({"image": image, "boxes": boxes}))
-            unfinished.replace(a.out / f"{name}.json")
+            unfinished.replace(labels / f"{name}.json")
             clear()
             made += 1
             if made % 10 == 0 or made == 1:
