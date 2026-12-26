@@ -3,7 +3,7 @@
 import { router, Stack } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CameraFinder } from '@/components/camera-finder';
+import { LiveCamera } from '@/components/live-camera';
 import { ColorSwatch, PartThumb, StepButton } from '@/components/part-bits';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -61,7 +61,13 @@ export function FindPartView({
         </View>
       </ThemedView>
 
-      <CameraFinder caption={t('camera.lookFor', { colour: line.color.name })} />
+      {/* Part spotting (boxes on the pile) plugs in here later. */}
+      <LiveCamera
+        title={t('find.camera')}
+        why={t('camera.why')}
+        caption={t('camera.lookFor', { colour: line.color.name })}
+        accessibilityLabel={t('camera.previewA11y')}
+      />
       <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
         {t('find.cameraSoon')} {t('find.tip', { colour: line.color.name })}
       </ThemedText>

@@ -8,7 +8,6 @@ export const en = {
   'common.cancel': 'Cancel',
   'common.remove': 'Remove',
   'common.tryAgain': 'Try again',
-  'common.comingSoon': 'Coming soon',
 
   'home.title': 'My sets',
   'home.setNumber': 'Set number',
@@ -18,6 +17,7 @@ export const en = {
   'home.whereNumber': 'The number is printed on the front of the box and the instruction book.',
   'home.saved': 'Saved',
   'home.scanBarcode': 'Scan box barcode',
+  'home.scanHelp': 'Point the camera at the barcode instead of typing.',
   'home.removeTitle': 'Remove {name}?',
   'home.removeBody': 'Your found pieces for this set will be cleared too.',
   'home.longPressHint': 'Long press to remove',
@@ -28,6 +28,15 @@ export const en = {
   'home.pickSets': 'Tick the sets in your pile',
   'home.openCombined': 'Open {n} sets together',
   'home.pickTwo': 'Pick at least 2 sets',
+
+  'scan.why': 'Point your phone at the barcode on the box to open its set.',
+  'scan.caption': 'Point at the barcode on the box',
+  'scan.previewA11y': 'Camera view for scanning a barcode',
+  'scan.looking': 'Barcode read. Looking for the set…',
+  'scan.unknown': "We don't know this barcode. Older sets often don't have one in our list.",
+  'scan.choose': 'Several sets share this barcode. Which one is yours?',
+  'scan.typeNumber': 'Type the set number',
+  'scan.again': 'Scan again',
 
   'combo.title': '{n} sets together',
   'combo.loading': 'Loading {n} sets…',
@@ -121,7 +130,6 @@ export const es: Record<StringKey, string> = {
   'common.cancel': 'Cancelar',
   'common.remove': 'Quitar',
   'common.tryAgain': 'Reintentar',
-  'common.comingSoon': 'Próximamente',
 
   'home.title': 'Mis sets',
   'home.setNumber': 'Número de set',
@@ -131,6 +139,7 @@ export const es: Record<StringKey, string> = {
   'home.whereNumber': 'El número aparece en el frente de la caja y en el manual de instrucciones.',
   'home.saved': 'Guardados',
   'home.scanBarcode': 'Escanear código de barras',
+  'home.scanHelp': 'Apunta la cámara al código de barras en vez de escribir.',
   'home.removeTitle': '¿Quitar {name}?',
   'home.removeBody': 'También se borrarán las piezas que marcaste como encontradas.',
   'home.longPressHint': 'Mantén pulsado para quitar',
@@ -141,6 +150,15 @@ export const es: Record<StringKey, string> = {
   'home.pickSets': 'Marca los sets de tu montón',
   'home.openCombined': 'Abrir {n} sets juntos',
   'home.pickTwo': 'Elige al menos 2 sets',
+
+  'scan.why': 'Apunta el móvil al código de barras de la caja para abrir su set.',
+  'scan.caption': 'Apunta al código de barras de la caja',
+  'scan.previewA11y': 'Vista de la cámara para escanear un código de barras',
+  'scan.looking': 'Código leído. Buscando el set…',
+  'scan.unknown': 'No conocemos este código de barras. Muchos sets antiguos no tienen uno en nuestra lista.',
+  'scan.choose': 'Varios sets comparten este código de barras. ¿Cuál es el tuyo?',
+  'scan.typeNumber': 'Escribir el número de set',
+  'scan.again': 'Escanear otra vez',
 
   'combo.title': '{n} sets juntos',
   'combo.loading': 'Cargando {n} sets…',

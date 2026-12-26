@@ -48,7 +48,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "BrickFinder uses the camera to help you spot pieces in your pile.",
+          "cameraPermission": "BrickFinder uses the camera to help you spot pieces in your pile and to scan the barcode on a box.",
           "recordAudioAndroid": false
         }
       ],

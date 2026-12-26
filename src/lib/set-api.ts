@@ -1,5 +1,5 @@
-// Asks our Supabase function (supabase/functions/set-manifest) for a set and its parts.
-// The function talks to Rebrickable, so the app never holds the Rebrickable key.
+// Everything the app asks our Supabase project: a set with its parts, and which set a barcode is.
+// The set-manifest function talks to Rebrickable, so the app never holds the Rebrickable key.
 import type { RawPartRow, RawSet } from './parts';
 
 /** Longer than the function's own limit (handler.ts), so its answer has time to arrive. */
@@ -27,7 +27,7 @@ export class SetApiError extends Error {
   readonly retryable: boolean;
 
   constructor(kind: SetApiErrorKind, status?: number) {
-    super(`set-manifest: ${kind}${status ? ` (${status})` : ''}`);
+    super(`Server: ${kind}${status ? ` (${status})` : ''}`);
     this.name = 'SetApiError';
     this.kind = kind;
     this.status = status;
@@ -37,11 +37,7 @@ export class SetApiError extends Error {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** setNum must already be normalized ("31058-1"). */
-export async function fetchSetWithParts(
-  setNum: string,
-  signal?: AbortSignal,
-): Promise<{ set: RawSet; parts: RawPartRow[] }> {
+async function post(path: string, payload: object, signal?: AbortSignal): Promise<{ res: Response; body: any }> {
   // Must be written out in full so Expo inlines them at build time.
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -51,10 +47,10 @@ export async function fetchSetWithParts(
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
     try {
-      res = await fetch(`${url.replace(/\/+$/, '')}/functions/v1/set-manifest`, {
+      res = await fetch(`${url.replace(/\/+$/, '')}/${path}`, {
         method: 'POST',
         headers: { apikey: key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ setNum }),
+        body: JSON.stringify(payload),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
       break;
@@ -70,6 +66,15 @@ export async function fetchSetWithParts(
     if (signal?.aborted) throw e;
     return null;
   });
+  return { res, body };
+}
+
+/** setNum must already be normalized ("31058-1"). */
+export async function fetchSetWithParts(
+  setNum: string,
+  signal?: AbortSignal,
+): Promise<{ set: RawSet; parts: RawPartRow[] }> {
+  const { res, body } = await post('functions/v1/set-manifest', { setNum }, signal);
   if (res.ok) {
     if (!body?.set || !Array.isArray(body.parts)) throw new SetApiError('bad-response', res.status);
     return body;
@@ -77,4 +82,15 @@ export async function fetchSetWithParts(
   // Trust the body, not the status: Supabase itself answers 404 when the function isn't deployed.
   const kind = FROM_SERVER.find((k) => k === body?.error);
   throw new SetApiError(kind ?? (res.status === 401 ? 'auth' : 'server'), res.status);
+}
+
+/**
+ * The sets that carry this barcode: usually one, none if we don't know it, several for
+ * surprise bags. The barcode must already be normalized (lib/barcodes.ts).
+ */
+export async function fetchSetsForBarcode(barcode: string, signal?: AbortSignal): Promise<string[]> {
+  const { res, body } = await post('rest/v1/rpc/sets_for_barcode', { code: barcode }, signal);
+  if (!res.ok) throw new SetApiError(res.status === 401 ? 'auth' : 'server', res.status);
+  if (!Array.isArray(body)) throw new SetApiError('bad-response', res.status);
+  return body;
 }

@@ -1,7 +1,6 @@
-// Live camera preview for "Find it". Part spotting (boxes on the pile) plugs in
-// here later; for now it is a viewfinder with a light, so you can search the
-// pile with the phone held over it.
-import { CameraView, useCameraPermissions } from 'expo-camera';
+// Live camera preview with a light, shared by "Find it" and the barcode scanner.
+// Handles asking for access, a camera that won't start, and leaving the screen.
+import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -11,7 +10,20 @@ import { ThemedView } from '@/components/themed-view';
 import { Accent, Spacing } from '@/constants/theme';
 import { useT } from '@/hooks/use-settings';
 
-export function CameraFinder({ caption }: { caption?: string }) {
+/** The two formats on LEGO boxes. */
+const BARCODES: { barcodeTypes: BarcodeType[] } = { barcodeTypes: ['ean13', 'upc_a'] };
+
+type Props = {
+  /** Shown above the button that asks for the camera. */
+  title: string;
+  why: string;
+  caption?: string;
+  accessibilityLabel: string;
+  /** Turns on barcode reading. Called again and again while a barcode is in view. */
+  onBarcode?: (data: string) => void;
+};
+
+export function LiveCamera({ title, why, caption, accessibilityLabel, onBarcode }: Props) {
   const t = useT();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -36,7 +48,7 @@ export function CameraFinder({ caption }: { caption?: string }) {
     body = (
       <>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          {canAsk ? t('camera.why') : t('camera.denied')}
+          {canAsk ? why : t('camera.denied')}
         </ThemedText>
         <Pressable
           onPress={() => (canAsk ? requestPermission() : Linking.openSettings())}
@@ -69,7 +81,9 @@ export function CameraFinder({ caption }: { caption?: string }) {
           enableTorch={torch}
           animateShutter={false}
           onMountError={() => setFailed(true)}
-          accessibilityLabel={t('camera.previewA11y')}
+          accessibilityLabel={accessibilityLabel}
+          barcodeScannerSettings={onBarcode && BARCODES}
+          onBarcodeScanned={onBarcode && ((r) => onBarcode(r.data))}
         />
         {caption ? (
           <View style={styles.captionWrap} pointerEvents="none">
@@ -96,7 +110,7 @@ export function CameraFinder({ caption }: { caption?: string }) {
 
   return (
     <ThemedView type="backgroundSelected" style={[styles.frame, styles.placeholder]}>
-      <ThemedText type="smallBold">{t('find.camera')}</ThemedText>
+      <ThemedText type="smallBold">{title}</ThemedText>
       {body}
     </ThemedView>
   );

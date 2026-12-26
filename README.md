@@ -13,6 +13,7 @@ The goal is to point the camera at the pile and have the app box the piece you c
 ## What works today
 
 - **Parts lists** for any set on Rebrickable, with pictures, colours and quantities
+- **Barcode scan:** point the camera at the box instead of typing the number. Older sets often need typing
 - **Checklist** with progress, filters by colour or missing pieces, and sorting by type
 - **Several sets at once** from one mixed pile, with each set keeping its own progress
 - **Offline:** a set is downloaded once and then works without internet
@@ -52,7 +53,7 @@ You need [Node.js](https://nodejs.org) 26, the Expo Go app on your phone, and fr
 
 6. Try set `42678`.
 
-Optional, for the coming barcode scanner: put a free [Brickset](https://brickset.com/tools/webservices/requestkey) key after `BRICKSET_KEY=` in `supabase/.env`, then fill the barcode table. Repeat about once a week to pick up new sets:
+Optional, for scanning box barcodes: put a free [Brickset](https://brickset.com/tools/webservices/requestkey) key after `BRICKSET_KEY=` in `supabase/.env`, then fill the barcode table. Repeat about once a week to pick up new sets:
 
 ```bash
 node --env-file=supabase/.env scripts/sync-barcodes.mts
