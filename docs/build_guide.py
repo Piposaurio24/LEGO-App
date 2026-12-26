@@ -538,7 +538,7 @@ STAGES = [
             ("Choose the model", "done", "RF-DETR Nano. See docs/decisions.md."),
             ("Class list", "done", "50 shapes, 75 part numbers. See docs/research/class-list.md."),
             ("Render script", "done", "LDraw bricks in Blender. Pilot of 200 pictures. See ml/render/README.md."),
-            ("Render the full set, varied", "todo", "About 20,000 pictures, as in the paper."),
+            ("Render the full set, varied", "done", "20,000 pictures, 744,208 boxes. See ml/render/README.md."),
             ("Photo setup and pile photos", "todo", "20 real photos for training and 30 for testing only."),
             ("Label the real photos", "todo", "A box around every brick: about 2,000 boxes."),
             ("Split and version the data", "todo", "The 30 test photos are never used for training."),
@@ -555,8 +555,10 @@ STAGES = [
             "<b>Finding:</b> from straight above, a brick and a plate of the same size look identical. The pictures need tilted views, "
             "and the app should ask people to tilt the phone.",
             "<b>Finding:</b> set 11045 is 94% top-50 parts, but only 5 of the 50 shapes. With 42678 and 31392 the photos would cover 41.",
-            "<b>Finding:</b> the 200 pilot pictures hold 9,263 boxes, and the 20 checked by eye were right. At 3.4 seconds a picture, "
-            "20,000 take 17 to 20 hours, so they are made overnight.",
+            "<b>Finding:</b> the 20,000 pictures hold 14,393 to 15,264 boxes for each shape, and the 20 checked by eye were right. "
+            "They took about 0.8 seconds each on a laptop, instead of 3.4 in the pilot.",
+            "<b>Pitfall:</b> a USB stick formatted as FAT32 holds only about 32,000 of these files in one folder. The labels have their own "
+            "folder for that reason.",
         ],
         "checkpoint": [
             "20 random renders and 20 real labels checked by eye",
@@ -671,7 +673,7 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>Render the full set</b> (step 24): about 20,000 varied pictures of all 50 shapes.",
+    "<b>First training run</b> (step 28), on the rendered pictures alone: 10 shapes first, then all 50.",
     "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
 ]
 
@@ -739,7 +741,7 @@ def story() -> list:
             "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number "
             "or scan the box, get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
             "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
-            "piece of work left. There is no training data and no model so far."
+            "piece of work left. The 20,000 practice pictures are ready, but there is no model so far."
         ),
         Spacer(1, 6),
         P("Progress by stage", "h2"),
@@ -1057,7 +1059,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 285 automated tests, 1 to 2 minutes
+npm test                   # 287 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1126,6 +1128,7 @@ python docs/build_guide.py
                         ["src/data/", "Part category names, written by a script", "Done"],
                         ["data/top50_parts.csv", "The 50 commonest parts", "Done"],
                         ["data/classes.csv", "The shapes the model will learn, and which look alike", "Done"],
+                        ["data/other_parts.csv", "Parts mixed into the practice pictures without a box", "Done"],
                         ["docs/decisions.md", "The big choices, with reasons and sources", "Started"],
                         ["docs/research/", "Notes on barcodes, Brickognize, test sets", "Done"],
                         ["docs/", "This guide, its script and figures", "Started"],
@@ -1135,7 +1138,7 @@ python docs/build_guide.py
                         [".github/workflows/ci.yml", "The automatic checks on GitHub", "Done"],
                         ["README.md", "What the app is and how to run it", "Done"],
                         ["ml/render/", "Makes the labelled pictures that train the model", "Started"],
-                        ["Training pictures and model", "Kept out of the repository, because of their size", "Planned"],
+                        ["Training pictures and model", "Kept out of the repository, because of their size", "Started"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
                 ),
