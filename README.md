@@ -85,7 +85,7 @@ Set number → our Supabase function → Rebrickable (only the first time anyone
 | `supabase/` | The server function that holds the Rebrickable key, and the tables for parts lists and barcodes |
 | `src/i18n/` | Every text, in English and Spanish |
 | `docs/` | The [project guide](docs/BrickFinder_project_guide.pdf) and research notes |
-| `data/` | The 50 most common parts, and the list of shapes the camera model will learn |
+| `data/` | The 50 most common parts, the list of shapes the camera model will learn, and other parts it should ignore |
 | `ml/render/` | Makes the [practice pictures](ml/render/README.md) for the camera model |
 
 The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in detail, with the plan and the decisions so far.

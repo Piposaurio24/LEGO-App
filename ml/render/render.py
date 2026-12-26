@@ -5,7 +5,11 @@
 
 For each picture it drops bricks on a surface, lets them settle, and photographs them with
 a random camera, light and surface. A second, flat picture in which every brick has its own
-colour gives the exact box around the visible part of each brick.
+colour gives the exact box around the visible part of each brick. Parts from
+data/other_parts.csv are mixed in without a box, so the model learns to ignore them. Last,
+the picture gets the faults of a phone photo: blur, noise and JPEG damage.
+
+For thousands of pictures, use run.py.
 
 Writes NNNNNN.jpg, NNNNNN.json with that picture's boxes, and _annotations.coco.json with
 all of them. Picture N has the same bricks and boxes for the same seed, whatever else is
@@ -16,6 +20,7 @@ skipped, so a stopped run can go on. Keep the output out of Git.
 import argparse
 import colorsys
 import csv
+import io
 import json
 import math
 import re
@@ -27,7 +32,7 @@ from pathlib import Path
 import bpy  # must come before mathutils
 import numpy as np
 from mathutils import Euler, Matrix, Vector
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "research"))
@@ -37,10 +42,13 @@ SIZE = 640  # pixels, square
 UNIT = 0.04  # one LDraw unit in cm. The scene is in cm, because the physics is unstable at 0.01 m
 MIN_VISIBLE = 0.3  # a brick showing less than this gets no box
 MIN_PIXELS = 30
+OTHER = -1  # the class of parts outside our list. They get no box
 
 # LEGO's commonest solid colours, as Rebrickable gives them
 COLOURS = """05131D 0055BF 237841 C91A09 F2CD37 FFFFFF A0A5A9 6C6E68 E4CD9E 582A12 FE8A18 4B9F4A 5A93DB BBE90B
-36AEBF 0A3463 720E0F 184632 352100 958A73 FC97AC C870A0 AC78BA 3F3691 F8BB3D FFF03A ADC3C0 AA7F2E D09168""".split()
+36AEBF 0A3463 720E0F 184632 352100 958A73 FC97AC C870A0 AC78BA 3F3691 F8BB3D FFF03A ADC3C0 D09168""".split()
+TRANSPARENT = "FCFCFC AEEFEC C91A09 F08F1C F5CD2F 0020A0 635F52 F8F184 84B68D DF6695 FF800D D9E4A7 A5A5CB".split()
+METALLIC = "AA7F2E 898788 3E3C39 9CA3A8 A5A9B4 DBAC34".split()
 
 
 def linear(hex_colour: str) -> tuple[float, float, float]:
@@ -68,7 +76,10 @@ def new_material(name: str):
 
 
 def brick_material():
-    """Shiny plastic in the object's own colour, with slightly rounded edges."""
+    """Shiny plastic in the object's own colour, with slightly rounded edges.
+
+    An object colour with alpha 0 is transparent. The object's "metal" is 0 or 1.
+    """
     m, nodes, links, out = new_material("brick")
     shader, info, bevel = (nodes.new(f"ShaderNode{n}") for n in ("BsdfPrincipled", "ObjectInfo", "Bevel"))
     bevel.samples = 4
@@ -79,8 +90,33 @@ def brick_material():
     links.new(info.outputs["Random"], rough.inputs["Value"])
     links.new(rough.outputs["Result"], shader.inputs["Roughness"])
     links.new(bevel.outputs["Normal"], shader.inputs["Normal"])
-    links.new(shader.outputs["BSDF"], out.inputs["Surface"])
+    metal, clear, shine = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeMath"), nodes.new("ShaderNodeMath")
+    metal.attribute_type, metal.attribute_name = "OBJECT", "metal"
+    shine.operation, shine.inputs[1].default_value = "MULTIPLY", 0.6
+    links.new(metal.outputs["Fac"], shine.inputs[0])
+    links.new(shine.outputs[0], shader.inputs["Metallic"])
+    clear.operation, clear.inputs[0].default_value = "SUBTRACT", 1
+    links.new(info.outputs["Alpha"], clear.inputs[1])
+    links.new(clear.outputs[0], shader.inputs["Transmission Weight"])
+    # Light goes through a transparent brick and takes its colour. Without this its shadow is black
+    path, is_shadow, tint, mix = (nodes.new(f"ShaderNode{n}") for n in ("LightPath", "Math", "BsdfTransparent", "MixShader"))
+    is_shadow.operation = "MULTIPLY"
+    links.new(path.outputs["Is Shadow Ray"], is_shadow.inputs[0])
+    links.new(clear.outputs[0], is_shadow.inputs[1])
+    links.new(info.outputs["Color"], tint.inputs["Color"])
+    links.new(is_shadow.outputs[0], mix.inputs[0])
+    links.new(shader.outputs["BSDF"], mix.inputs[1])
+    links.new(tint.outputs["BSDF"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], out.inputs["Surface"])
     return m
+
+
+def paint(o, rng: np.random.Generator) -> None:
+    """Mostly solid colours, some transparent and some metallic."""
+    kind = rng.choice(["solid", "transparent", "metallic"], p=[0.88, 0.08, 0.04])
+    colours = {"solid": COLOURS, "transparent": TRANSPARENT, "metallic": METALLIC}[kind]
+    o.color = (*linear(rng.choice(colours)), 0 if kind == "transparent" else 1)
+    o["metal"] = float(kind == "metallic")
 
 
 def label_material():
@@ -104,6 +140,8 @@ def floor_material(rng: np.random.Generator):
         hue, sat, val = rng.uniform(), rng.choice([0.03, 0.12, 0.45]) * rng.uniform(0.5, 1.2), rng.uniform(0.05, 0.85)
     shader.inputs["Roughness"].default_value = {"plain": rng.uniform(0.4, 0.9), "wood": rng.uniform(0.25, 0.6), "carpet": 1.0, "stone": rng.uniform(0.15, 0.6)}[kind]
     if kind == "plain":
+        if rng.random() < 0.4:  # white card, as in the photo setup
+            sat, val = rng.uniform(0, 0.06), rng.uniform(0.75, 0.9)
         shader.inputs["Base Color"].default_value = (*colorsys.hsv_to_rgb(hue, sat, val), 1)
         return m, kind
     place, mapping, noise, ramp = (nodes.new(f"ShaderNode{n}") for n in ("TexCoord", "Mapping", "TexNoise", "ValToRGB"))
@@ -182,7 +220,7 @@ def settle(bricks: list, floor) -> None:
         o.matrix_world = where
 
 
-def build(rng: np.random.Generator, meshes: dict, brick_count: tuple[int, int]) -> tuple[list, object, dict]:
+def build(rng: np.random.Generator, meshes: dict, others: list, brick_count: tuple[int, int]) -> tuple[list, object, dict]:
     """Bricks on a floor, lamps and a camera. Returns the bricks, the camera and what was chosen."""
     scene = bpy.context.scene
     distance, tilt, angle = rng.uniform(20, 50), math.radians(rng.uniform(0, 30)), math.radians(rng.uniform(45, 62))
@@ -195,11 +233,12 @@ def build(rng: np.random.Generator, meshes: dict, brick_count: tuple[int, int]) 
     floor.data.materials.append(material)
 
     bricks, n = [], int(rng.integers(brick_count[0], brick_count[1] + 1))
+    share = rng.uniform(0, 0.45) if others else 0  # of parts outside our list: 6 to 47% in the test sets
     half = view * (0.55 if layout == "one layer" else 0.38)
     taken: list[tuple[float, float, float]] = []
     for i in range(n):
-        kind = int(rng.choice(list(meshes)))
-        o = add(f"brick {i}", meshes[kind])
+        kind = OTHER if rng.random() < share else int(rng.choice(list(meshes)))
+        o = add(f"brick {i}", others[rng.integers(len(others))] if kind == OTHER else meshes[kind])
         o["class_id"] = kind
         reach = max(o.dimensions) / 2
         x, y = rng.uniform(-half, half, 2)
@@ -213,7 +252,7 @@ def build(rng: np.random.Generator, meshes: dict, brick_count: tuple[int, int]) 
         o.rotation_euler = Euler(rng.uniform(0, 2 * math.pi, 3))
         if rng.random() < 0.6:  # more often the right way up, as when people spread a pile
             o.rotation_euler = Euler((*rng.uniform(-0.5, 0.5, 2), rng.uniform(0, 2 * math.pi)))
-        o.color = (*linear(rng.choice(COLOURS)), 1)
+        paint(o, rng)
         bricks.append(o)
     settle(bricks, floor)
 
@@ -240,7 +279,7 @@ def build(rng: np.random.Generator, meshes: dict, brick_count: tuple[int, int]) 
     camera.matrix_world = Matrix.Translation(camera.location) @ look @ Matrix.Rotation(roll, 4, "Z")
     scene.camera = camera
     bpy.context.view_layer.update()
-    return bricks, camera, {"layout": str(layout), "surface": str(surface), "distance_cm": round(distance, 1), "tilt_deg": round(math.degrees(tilt), 1)}
+    return bricks, camera, {"layout": str(layout), "surface": str(surface), "others": sum(o["class_id"] == OTHER for o in bricks), "distance_cm": round(distance, 1), "tilt_deg": round(math.degrees(tilt), 1)}
 
 
 def clear() -> None:
@@ -271,6 +310,7 @@ def set_up() -> str:
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.dither_intensity = 0
+    scene.render.use_persistent_data = True  # keep what didn't change for the label picture
     settings = bpy.context.preferences.addons["cycles"].preferences
     for backend in ("OPTIX", "CUDA"):
         try:
@@ -283,6 +323,7 @@ def set_up() -> str:
             for d in settings.devices:
                 d.use = d.type == backend
             scene.cycles.device = "GPU"
+            scene.cycles.denoising_use_gpu = True  # on the processor it takes longer than the picture itself
             return f"{cards[0].name} ({backend})"
     return "processor (slow)"
 
@@ -299,6 +340,38 @@ def shoot(path: Path, samples: int, view_transform: str, override=None) -> None:
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
     bpy.context.view_layer.material_override = None
+
+
+def phone_photo(rng: np.random.Generator, picture: Image.Image) -> tuple[bytes, dict]:
+    """The picture as a JPEG with a phone's faults. Nothing moves, so the boxes stay right."""
+    v = np.asarray(picture, np.float32) / 255
+    v = v * rng.uniform(0.85, 1.12) * rng.uniform(0.94, 1.06, 3)  # exposure and white balance
+    v = (v - 0.5) * rng.uniform(0.9, 1.15) + 0.5
+    ys, xs = np.mgrid[-1 : 1 : SIZE * 1j, -1 : 1 : SIZE * 1j]
+    v *= (1 - rng.uniform(0, 0.2) * (xs**2 + ys**2) / 2)[:, :, None]  # darker corners
+    picture = Image.fromarray((v.clip(0, 1) * 255).astype(np.uint8))
+
+    blur = str(rng.choice(["none", "focus", "motion"], p=[0.5, 0.35, 0.15]))
+    if blur == "focus":
+        picture = picture.filter(ImageFilter.GaussianBlur(rng.uniform(0.4, 1.3)))
+    elif blur == "motion":  # the average of the picture along a short line
+        length, way = rng.uniform(1.5, 5), rng.uniform(0, math.pi)
+        steps = [(s * length * math.cos(way), s * length * math.sin(way)) for s in np.linspace(-0.5, 0.5, 7)]
+        moved = [np.asarray(picture.transform(picture.size, Image.AFFINE, (1, 0, x, 0, 1, y), Image.BILINEAR), np.float32) for x, y in steps]
+        whole = np.mean(moved, 0).astype(np.uint8)
+        whole[:3], whole[-3:], whole[:, :3], whole[:, -3:] = (np.asarray(picture)[s] for s in np.s_[:3, -3:, (slice(None), slice(3)), (slice(None), slice(-3, None))])
+        picture = Image.fromarray(whole)
+
+    noise = rng.uniform(0, 8) if rng.random() < 0.6 else 0.0
+    if noise:  # stronger in the dark parts, and partly the same in the three colours
+        v = np.asarray(picture, np.float32)
+        grain = 0.8 * rng.standard_normal((SIZE, SIZE, 1)) + 0.5 * rng.standard_normal((SIZE, SIZE, 3))
+        picture = Image.fromarray((v + grain * noise * (1.2 - v / 255)).clip(0, 255).astype(np.uint8))
+    if rng.random() < 0.3:  # phones sharpen their photos
+        picture = picture.filter(ImageFilter.UnsharpMask(1.2, int(rng.integers(40, 130)), 2))
+    quality, file = int(rng.integers(45, 96)), io.BytesIO()
+    picture.save(file, "JPEG", quality=quality)
+    return file.getvalue(), {"blur": blur, "noise": round(noise, 1), "jpeg": quality}
 
 
 def outline_area(o, camera) -> int:
@@ -320,6 +393,8 @@ def outline_area(o, camera) -> int:
 def find_boxes(labels: np.ndarray, bricks: list, camera) -> list[dict]:
     boxes = []
     for i, o in enumerate(bricks, 1):
+        if o["class_id"] == OTHER:
+            continue
         ys, xs = np.nonzero(labels == i)
         if len(xs) < MIN_PIXELS:
             continue
@@ -357,17 +432,22 @@ def main() -> None:
     ask.add_argument("--start", type=int, default=0, help="number of the first picture")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--all-classes", action="store_true", help="all 50 shapes, not only the 10 pilot ones")
+    ask.add_argument("--no-others", action="store_true", help="leave out the parts that aren't in our list")
+    ask.add_argument("--no-list", action="store_true", help="don't write _annotations.coco.json; run.py does that at the end")
     ask.add_argument("--bricks", type=int, nargs=2, default=(30, 80), metavar=("MIN", "MAX"))
     ask.add_argument("--samples", type=int, default=32, help="more is cleaner and slower")
     a = ask.parse_args()
 
     with open(ROOT / "data" / "classes.csv", encoding="utf-8") as f:
         classes = [c for c in csv.DictReader(f) if a.all_classes or c["pilot"] == "yes"]
+    with open(ROOT / "data" / "other_parts.csv", encoding="utf-8") as f:
+        other_files = [] if a.no_others else [p["ldraw_file"] for p in csv.DictReader(f)]
     a.out.mkdir(parents=True, exist_ok=True)
     print("Rendering on:", set_up(), flush=True)
     open_library(a.library)
     brick, label = brick_material(), label_material()
     meshes = {int(c["class_id"]): load_part(c["ldraw_file"], brick) for c in classes}
+    others = [load_part(file, brick) for file in other_files]
 
     began, made = time.time(), 0
     with tempfile.TemporaryDirectory() as temp:
@@ -378,7 +458,7 @@ def main() -> None:
             if (a.out / f"{name}.json").exists():
                 continue
             rng = np.random.default_rng([a.seed, n])
-            bricks, camera, scene = build(rng, meshes, a.bricks)
+            bricks, camera, scene = build(rng, meshes, others, a.bricks)
             bpy.context.scene.cycles.seed = n
             shoot(photo, a.samples, "Standard")
             for o in bpy.data.objects:
@@ -387,14 +467,19 @@ def main() -> None:
                 o.color = (i / 255, 0, 0, 1)
             shoot(flat, 1, "Raw", label)
             boxes = find_boxes(np.asarray(Image.open(flat).convert("RGB"))[:, :, 0], bricks, camera)
-            Image.open(photo).convert("RGB").save(a.out / f"{name}.jpg", quality=92)
-            image = {"id": n, "file_name": f"{name}.jpg", "width": SIZE, "height": SIZE, **scene}
-            (a.out / f"{name}.json").write_text(json.dumps({"image": image, "boxes": boxes}))
+            jpeg, faults = phone_photo(np.random.default_rng([a.seed, n, 1]), Image.open(photo).convert("RGB"))
+            (a.out / f"{name}.jpg").write_bytes(jpeg)
+            image = {"id": n, "file_name": f"{name}.jpg", "width": SIZE, "height": SIZE, **scene, **faults}
+            unfinished = a.out / f"{name}.tmp"  # so that stopping never leaves half a file
+            unfinished.write_text(json.dumps({"image": image, "boxes": boxes}))
+            unfinished.replace(a.out / f"{name}.json")
             clear()
             made += 1
             if made % 10 == 0 or made == 1:
                 print(f"{made} pictures, {(time.time() - began) / made:.1f} s each", flush=True)
 
+    if a.no_list:
+        return
     coco = write_coco(a.out, classes)
     print(f"{len(coco['images'])} pictures and {len(coco['annotations'])} boxes in {a.out}")
     for c in classes:
