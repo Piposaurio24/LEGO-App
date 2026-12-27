@@ -49,3 +49,19 @@ describe('data/classes.csv', () => {
     for (const g of groups) expect(groups.filter((x) => x === g).length).toBeGreaterThan(1);
   });
 });
+
+// These go into the training pictures without a box, so the model learns to ignore them.
+describe('data/other_parts.csv', () => {
+  const others = readCsv('other_parts.csv');
+
+  it('has no part or 3D model that is in the class list', () => {
+    const known = new Set(classes.flatMap((c) => [c.part_num, c.ldraw_file, ...c.variants.split(' ')]));
+    expect(others.filter((p) => known.has(p.part_num) || known.has(p.ldraw_file))).toEqual([]);
+  });
+
+  it('has 150 different parts, each with a 3D model', () => {
+    expect(new Set(others.map((p) => p.part_num)).size).toBe(150);
+    expect(new Set(others.map((p) => p.ldraw_file)).size).toBe(150);
+    for (const p of others) expect(p.ldraw_file).toMatch(/^\w+\.dat$/);
+  });
+});
