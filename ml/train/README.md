@@ -13,7 +13,7 @@ python ml/train/train.py small models --name small-640 --epochs 20 --size 640 --
 ```
 
 - `prepare.py` makes the training and scoring parts. The last tenth of the full set is only ever used for scoring, so no run is scored on a picture that any run has trained on.
-- `train.py` trains, scores and adds a line to [runs.csv](../runs.csv). The model to use is `checkpoint_best_total.pth` in the folder of the run.
+- `train.py` trains, scores and adds a line to [runs.csv](../runs.csv). The model to use is `checkpoint_best_total.pth` in the folder of the run. If a run is stopped, the same command with `--resume` goes on from its last finished pass; the minutes in runs.csv then only count the last part.
 - Leave out `--pilot` for all 50 shapes, and `--pictures` for all 18,000 training pictures.
 - Keep the pictures and models outside the repository. A run of 20 passes takes up about 2 GB.
 

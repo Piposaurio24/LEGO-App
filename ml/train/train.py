@@ -42,13 +42,21 @@ def main() -> None:
     ask.add_argument("--accumulate", type=int, default=4, help="batches for each step of learning")
     ask.add_argument("--workers", type=int, default=2)
     ask.add_argument("--seed", type=int, default=0)
+    ask.add_argument("--resume", action="store_true", help="go on with a stopped run, from its last finished pass")
     ask.add_argument("--no-log", action="store_true", help="don't add a line to ml/runs.csv")
     a = ask.parse_args()
 
+    # Windows can't write RF-DETR's tables to a log file in its old encoding, and stops the run
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+
     split = a.split.resolve()
     out = (a.out / a.name).resolve()
-    if out.exists() and any(out.iterdir()):
-        sys.exit(f"Stopped: {out} isn't empty. Choose another --name")
+    last = out / "last.ckpt"  # written after every pass
+    if a.resume and not last.exists():
+        sys.exit(f"Stopped: there is no {last} to go on from")
+    if not a.resume and out.exists() and any(out.iterdir()):
+        sys.exit(f"Stopped: {out} isn't empty. Choose another --name, or use --resume")
     out.mkdir(parents=True, exist_ok=True)
     parts = {p: json.loads((split / p / "_annotations.coco.json").read_text()) for p in ("train", "valid")}
     with open(ROOT / "data" / "classes.csv", encoding="utf-8") as f:
@@ -72,6 +80,7 @@ def main() -> None:
         grad_accum_steps=a.accumulate,
         num_workers=a.workers,
         seed=a.seed,
+        resume=str(last) if a.resume else None,
         tensorboard=False,
         progress_bar=None,
     )
