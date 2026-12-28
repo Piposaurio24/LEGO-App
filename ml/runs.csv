@@ -1,3 +1,4 @@
 date,run,shapes,pictures,scored_on,picture_size,epochs,batch,minutes,map50,map50_95,rfdetr
 2026-12-26,small-384,10,2000,200 renders,384,20,4 x 4,34,0.656,0.551,1.14.1
 2026-12-26,small-640,10,2000,200 renders,640,20,2 x 8,56,0.735,0.644,1.14.1
+2026-12-27,full-640,50,18000,1800 renders,640,10,2 x 8,260,0.902,0.807,1.14.1
