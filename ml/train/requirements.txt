@@ -1,0 +1,4 @@
+# Python 3.13. Install PyTorch for your graphics card first:
+#   pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cu130
+# Never install rfdetr[plus]: its extra models aren't free to ship (docs/decisions.md).
+rfdetr[train]==1.14.1

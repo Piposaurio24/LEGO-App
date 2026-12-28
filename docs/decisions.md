@@ -53,7 +53,7 @@ This is our reading of the licences, not legal advice.
 ### What this choice costs us
 
 1. **Android may be too slow.** Of the three Android phones tested on the CPU, only the newest beat 200 ms. The Galaxy S20+ took 567 ms. Versions for Android graphics and AI chips exist, but no published times were found. iPhone comes first; measure Android before promising it.
-2. **Small bricks may be too small at 384 × 384.** If the picture covers 40 cm of table, a 1x1 brick is about 8 pixels wide. At 640 × 640 it is about 13. RF-DETR accepts any size divisible by 32, and iPhones have time to spare, so try 384 and 640 in step 28.
+2. **Small bricks may be too small at 384 × 384.** If the picture covers 40 cm of table, a 1x1 brick is about 8 pixels wide. At 640 × 640 it is about 13. RF-DETR accepts any size divisible by 32, and iPhones have time to spare, so try 384 and 640 in step 28. *Done: [640 was clearly better](../ml/train/README.md).*
 3. **At most 300 pieces per picture** by default. The limit can be raised by retraining, which makes the model slower.
 4. **A 52 MB download on iPhone, 106 MB on Android.** The app should fetch it on first use, with a progress bar. A 37 MB Android version exists, with almost the same accuracy in its makers' test.
 
