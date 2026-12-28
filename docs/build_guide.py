@@ -549,7 +549,7 @@ STAGES = [
             "<b>Finding:</b> the makers of the phone library measured this model at 8 ms a picture on an iPhone 17 and 14 ms on a "
             "2022 iPhone SE. On Android it took 153 to 567 ms, so Android may be too slow.",
             "<b>Pitfall:</b> at the model's normal picture size, a 1x1 brick is only about 8 pixels wide when the photo covers 40 cm. "
-            "A larger size is worth testing in step 28.",
+            "Step 28 tried a larger size, 640 pixels, and it was clearly better.",
             "<b>Decided:</b> 50 shapes, whatever the colour. Colour is checked separately (step 32), which keeps the model at "
             "50 classes instead of thousands.",
             "<b>Finding:</b> from straight above, a brick and a plate of the same size look identical. The pictures need tilted views, "
@@ -570,10 +570,10 @@ STAGES = [
     },
     {
         "title": "Train and measure the model",
-        "status": "planned",
+        "status": "progress",
         "what": "Teach a model to find those parts, and measure how well it does.",
         "steps": [
-            ("First training run", "todo", "10 classes to prove it works, then all 50."),
+            ("First training run", "done", "All 50 shapes: mAP50 of 0.902 on renders. See ml/train/README.md."),
             ("Score each part", "todo", "On the 30 real photos. Target: mAP50 of 0.85 on easy ones."),
             ("Fix look-alike parts", "todo", "Plates 1x6 and 1x8 differ only in length."),
             ("Piles that overlap", "todo", "The biggest risk. Measure it early."),
@@ -582,6 +582,11 @@ STAGES = [
             ("Plan B: run it on a server", "todo", "Only if the phone is too slow."),
         ],
         "details": [
+            "<b>Finding:</b> the first model learned all 50 shapes from 18,000 rendered pictures, in 4 hours 20 minutes on a laptop. "
+            "On renders it had never seen, it found 83% of the bricks with the right name and 10% with a wrong one, and missed 7%.",
+            "<b>Finding:</b> 1x1 shapes are the hardest, and shapes that differ in one detail, such as a stud on the side. "
+            "Some bricks get two boxes, so the app should keep only the most confident one.",
+            "<b>Pitfall:</b> scores on renders say little about real bricks. The 30 test photos decide (step 29).",
             "<b>Look-alikes:</b> use the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse.",
             "<b>Overlap:</b> the paper left overlapping bricks out, so expect lower scores. The promise may have to be “finds "
             "pieces spread on a table”, not “finds anything in a bucket”.",
@@ -592,7 +597,7 @@ STAGES = [
             "0.85+ on easy photos, or a written reason why not",
             "The model runs on your phone, or plan B is chosen",
         ],
-        "stands": "not started.",
+        "stands": "the first model is trained and does well on renders. It hasn't seen a real brick yet: that waits for the test photos.",
     },
     {
         "title": "Camera finder",
@@ -673,8 +678,8 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
-    "<b>First training run</b> (step 28), on the rendered pictures alone: 10 shapes first, then all 50.",
     "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
+    "<b>While waiting for bricks:</b> the colour check (step 32) can start on rendered pictures.",
 ]
 
 
@@ -741,7 +746,7 @@ def story() -> list:
             "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number "
             "or scan the box, get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
             "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
-            "piece of work left. The 20,000 practice pictures are ready, but there is no model so far."
+            "piece of work left. A first model finds bricks in rendered pictures, but it hasn't been tried on real photos and isn't in the app."
         ),
         Spacer(1, 6),
         P("Progress by stage", "h2"),
@@ -1138,6 +1143,7 @@ python docs/build_guide.py
                         [".github/workflows/ci.yml", "The automatic checks on GitHub", "Done"],
                         ["README.md", "What the app is and how to run it", "Done"],
                         ["ml/render/", "Makes the labelled pictures that train the model", "Started"],
+                        ["ml/train/", "Trains the model and scores it. Every run is in ml/runs.csv", "Started"],
                         ["Training pictures and model", "Kept out of the repository, because of their size", "Started"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
