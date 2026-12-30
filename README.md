@@ -95,7 +95,7 @@ The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in 
 
 ## Known limits
 
-- The camera doesn't recognise pieces yet.
+- The camera doesn't recognise pieces yet. When it does, it will only know the 50 most common shapes.
 - Progress is stored on one phone only, with no backup or sync.
 
 ## Credits

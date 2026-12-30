@@ -42,7 +42,7 @@ On the 200 pictures and 10 shapes of the small tests, 84% were right, against 71
 
 - **Big shapes are easy, 1 x 1 shapes are hard.** By shape, mAP50-95 runs from 0.98 for the 4 x 4 plate to 0.59 for the 1 x 1 brick with a stud on its side.
 - **It mixes up shapes that differ in one detail:** 1 x 1 bricks with and without a side stud, 1 x 2 bricks with and without side studs, 1 x 1 plates and tiles, and 2 x 2 plates and jumper plates.
-- **About 1 box in 14 is an extra one** on a brick that already has a more confident box. The app should keep only the most confident.
+- **About 1 box in 14 is an extra one** on a brick that already has a more confident box. The app [brings the boxes of one brick together](../shapes/README.md).
 - **About 1 box in 18 doesn't match any of the 50 shapes in the picture.** It is on another part or on the table, or fits its brick badly.
 
 These scores are for renders. Only real photos can show how well the model finds real bricks.

@@ -11,7 +11,7 @@ Written 2026-12-25. The list is [`data/classes.csv`](../../data/classes.csv): 50
 - **The class number never changes.** A trained model only knows the numbers. New shapes go at the end.
 - **Part numbers with the same shape share a class.** The 50 classes cover 75 part numbers. This matters most for older sets: the 1 x 2 jumper plate goes from 3,900 sets to 5,957.
 - **Not merged:** plates with holes, magnets, and round 1 x 1 plates with a solid or an open stud. A camera can see those differences.
-- **Printed parts aren't in the list yet.** They have their own part numbers. Step 38 has to decide whether “Tile 1 x 2” may stand in for a printed one.
+- **Printed parts aren't in the list yet.** They have their own part numbers. *Decided in step 38:* a printed part counts as the plain shape, but the app only ever says “maybe”, because [nothing looks at the print](../../ml/spotting/README.md).
 
 ## Three kinds of look-alikes
 
