@@ -574,10 +574,10 @@ STAGES = [
         "what": "Teach a model to find those parts, and measure how well it does.",
         "steps": [
             ("First training run", "done", "All 50 shapes: mAP50 of 0.902 on renders. See ml/train/README.md."),
-            ("Score each part", "todo", "On the 30 real photos. Target: mAP50 of 0.85 on easy ones."),
+            ("Score each part", "todo", "On the 30 real photos, with the colour check. Target: mAP50 of 0.85 on easy ones."),
             ("Fix look-alike parts", "todo", "Plates 1x6 and 1x8 differ only in length."),
             ("Piles that overlap", "todo", "The biggest risk. Measure it early."),
-            ("Colour check", "todo", "Compare the colour inside each box with the one wanted."),
+            ("Colour check", "done", "91.5% right on renders, not on the phone yet. See ml/colour/README.md."),
             ("Export for the phone", "todo", "Target: under 200 ms a picture."),
             ("Plan B: run it on a server", "todo", "Only if the phone is too slow."),
         ],
@@ -586,6 +586,10 @@ STAGES = [
             "On renders it had never seen, it found 83% of the bricks with the right name and 10% with a wrong one, and missed 7%.",
             "<b>Finding:</b> 1x1 shapes are the hardest, and shapes that differ in one detail, such as a stud on the side. "
             "Some bricks get two boxes, so the app should keep only the most confident one.",
+            "<b>Finding:</b> in a real set, one shape comes in 2.2 colours on average, and half of the shapes in only one. "
+            "So the colour check chooses between a few colours, not between all of LEGO's.",
+            "<b>Finding:</b> a white brick under a warm lamp looks tan. The colour check works out the light from all the bricks in "
+            "the photo together: under a strong warm tint it gets 84% right, against 70% when it judges each brick alone.",
             "<b>Pitfall:</b> scores on renders say little about real bricks. The 30 test photos decide (step 29).",
             "<b>Look-alikes:</b> use the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse.",
             "<b>Overlap:</b> the paper left overlapping bricks out, so expect lower scores. The promise may have to be “finds "
@@ -597,7 +601,7 @@ STAGES = [
             "0.85+ on easy photos, or a written reason why not",
             "The model runs on your phone, or plan B is chosen",
         ],
-        "stands": "the first model is trained and does well on renders. It hasn't seen a real brick yet: that waits for the test photos.",
+        "stands": "the first model and the colour check do well on renders. Neither has seen a real brick yet: that waits for the test photos.",
     },
     {
         "title": "Camera finder",
@@ -679,7 +683,7 @@ STAGES = [
 
 NEXT_ACTIONS = [
     "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
-    "<b>While waiting for bricks:</b> the colour check (step 32) can start on rendered pictures.",
+    "<b>Then:</b> label the photos (step 26), and score the model and the colour check on them (step 29).",
 ]
 
 
@@ -746,7 +750,7 @@ def story() -> list:
             "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number "
             "or scan the box, get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
             "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
-            "piece of work left. A first model finds bricks in rendered pictures, but it hasn't been tried on real photos and isn't in the app."
+            "piece of work left. A first model finds bricks in rendered pictures, and a colour check tells their colours apart, but neither has been tried on real photos or connected to the camera."
         ),
         Spacer(1, 6),
         P("Progress by stage", "h2"),
@@ -754,7 +758,7 @@ def story() -> list:
         Spacer(1, 4),
         P(
             "“Phone test” means the step is built and passes its automated tests, but hasn't been confirmed on a real "
-            "phone. Everything built so far was tested on an iPhone, most recently on December 25, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
+            "phone. Every screen built so far was tested on an iPhone, most recently on December 25, 2026. The whiteboard estimates 11–16 more weeks at 15 hours a week.",
             "small",
         ),
         P("What to do next", "h2"),
@@ -997,7 +1001,7 @@ def story() -> list:
         KeepTogether(
             [
                 P("How spotting a part will work", "h2"),
-                P("Planned, not built. For each picture, about twice a second:"),
+                P("Planned. The model and the colour check exist, but they aren't in the camera screen yet. For each picture, about twice a second:"),
                 bullets(
                     [
                         "The <b>model</b> finds known shapes and draws a box around each.",
@@ -1064,7 +1068,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 287 automated tests, 1 to 2 minutes
+npm test                   # 304 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1114,6 +1118,7 @@ python docs/build_guide.py
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
                 ["Whole flows", "Type a number, scan a box, tick parts off, combine sets, camera permission", "sets-flow, scan-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
                 ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
+                ["Colour check", "Reading a box, warm light, colours not in the list", "colour"],
                 ["Class list", "Fixed numbers, no part in two classes", "classes"],
             ],
             [1.1 * inch, 3.2 * inch, 2.2 * inch],
@@ -1144,6 +1149,7 @@ python docs/build_guide.py
                         ["README.md", "What the app is and how to run it", "Done"],
                         ["ml/render/", "Makes the labelled pictures that train the model", "Started"],
                         ["ml/train/", "Trains the model and scores it. Every run is in ml/runs.csv", "Started"],
+                        ["ml/colour/", "Fits and scores the colour check in src/lib/colour.ts", "Started"],
                         ["Training pictures and model", "Kept out of the repository, because of their size", "Started"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
