@@ -60,6 +60,7 @@ This is our reading of the licences, not legal advice.
 ### Notes for later steps
 
 - **Step 33, export:** `rfdetr`'s own export returns two raw outputs, but the library's ready-made detector expects three: boxes, scores and classes. Add a small conversion layer, or write our own decoding in the app. Software Mansion publishes an [export recipe](https://github.com/software-mansion-labs/executorch-export-recipes/tree/HEAD/exporter_models/rfdetr_nano_detector) to start from, but it is set up for a Mac.
+- **Step 33, scores:** the app needs the model's runner-up guesses, with scores down to 3%, to tell [look-alikes](../ml/shapes/README.md) apart. Check that the detector on the phone returns them, and not only the best shape for each box.
 - **Step 33, versions:** `react-native-executorch` 1.0.0 runs ExecuTorch 1.6, but the released `rfdetr` 1.14.0 exports with 1.5. Its development version already allows 1.6, so check for a newer release first. If there is none, test that a 1.5 file loads on the phone before relying on it.
 - **Step 33, where to export:** use Google Colab, which runs Linux. The iPhone export is supported on Linux and Mac, not on Windows.
 - **Step 36, development build:** the library doesn't run in Expo Go, and needs iOS 17 or Android 8 at least. The app's current Expo and React Native versions are supported.
