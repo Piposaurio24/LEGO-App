@@ -11,6 +11,7 @@ import { Accent, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useT } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import type { PartLine } from '@/lib/parts';
+import { canSpot } from '@/lib/spotting';
 
 export function FindPartView({
   line,
@@ -69,7 +70,7 @@ export function FindPartView({
         accessibilityLabel={t('camera.previewA11y')}
       />
       <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-        {t('find.cameraSoon')} {t('find.tip', { colour: line.color.name })}
+        {t(canSpot(line.partNum) ? 'find.cameraSoon' : 'find.cameraNever')} {t('find.tip', { colour: line.color.name })}
       </ThemedText>
 
       <View style={styles.counter}>

@@ -32,9 +32,13 @@ const IS_BRICK = 0.2;
 const SURE = { score: 0.4, share: 0.5 };
 const MAYBE_SHARE = 0.2;
 
+/** Rebrickable adds "pr" and a number to the number of the plain part. */
+const PRINT = /pr\d.*$/;
+export const isPrinted = (partNum: string) => PRINT.test(partNum);
+
 /** The shape the camera model knows this part by, or null. A printed part has the shape of the plain one. */
 export function shapeOf(partNum: string): number | null {
-  return SHAPES[partNum] ?? SHAPES[partNum.replace(/pr\d.*$/, '')] ?? null;
+  return SHAPES[partNum] ?? SHAPES[partNum.replace(PRINT, '')] ?? null;
 }
 
 /** All the shapes in the chosen sets that the camera model knows. */
@@ -50,8 +54,8 @@ function overlap(a: Box, b: Box): number {
   return shared / (a.width * a.height + b.width * b.height - shared);
 }
 
-/** Turns the model's guesses for one picture into bricks, each with the shapes of the set it can be. */
-export function nameBricks(guesses: Guess[], possible: Set<number>): Brick[] {
+/** The model's guesses, brought together per brick: the best score of each shape the set has. */
+export function groupGuesses(guesses: Guess[], possible: Set<number>): { box: Box; scores: Map<number, number> }[] {
   // Every guess helps to group the boxes, but only shapes of the set can be the answer
   const bricks: { box: Box; scores: Map<number, number> }[] = [];
   for (const guess of [...guesses].sort((a, b) => b.score - a.score)) {
@@ -60,16 +64,21 @@ export function nameBricks(guesses: Guess[], possible: Set<number>): Brick[] {
     // The guesses come best first, so a shape's first score is its best
     if (possible.has(guess.shape) && !brick.scores.has(guess.shape)) brick.scores.set(guess.shape, guess.score);
   }
+  return bricks.filter(({ scores }) => Math.max(0, ...scores.values()) >= IS_BRICK);
+}
 
-  return bricks.flatMap(({ box, scores }) => {
-    const all = [...scores.values()];
-    if (Math.max(0, ...all) < IS_BRICK) return [];
-    const total = all.reduce((sum, score) => sum + score, 0);
+/**
+ * Turns the model's guesses for one picture into bricks, each with the shapes of the set it can be.
+ * By shape alone: spotting.ts also looks at the colour, and ml/shapes/check.py measures this one.
+ */
+export function nameBricks(guesses: Guess[], possible: Set<number>): Brick[] {
+  return groupGuesses(guesses, possible).map(({ box, scores }) => {
+    const total = [...scores.values()].reduce((sum, score) => sum + score, 0);
     const shapes: Brick['shapes'] = new Map();
     for (const [shape, score] of scores) {
       if (score >= SURE.score && score / total >= SURE.share) shapes.set(shape, 'yes');
       else if (score / total >= MAYBE_SHARE) shapes.set(shape, 'maybe');
     }
-    return [{ box, shapes }];
+    return { box, shapes };
   });
 }
