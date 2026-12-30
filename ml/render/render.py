@@ -115,8 +115,10 @@ def paint(o, rng: np.random.Generator) -> None:
     """Mostly solid colours, some transparent and some metallic."""
     kind = rng.choice(["solid", "transparent", "metallic"], p=[0.88, 0.08, 0.04])
     colours = {"solid": COLOURS, "transparent": TRANSPARENT, "metallic": METALLIC}[kind]
-    o.color = (*linear(rng.choice(colours)), 0 if kind == "transparent" else 1)
+    colour = str(rng.choice(colours))
+    o.color = (*linear(colour), 0 if kind == "transparent" else 1)
     o["metal"] = float(kind == "metallic")
+    o["colour"], o["finish"] = colour, str(kind)  # for the label
 
 
 def label_material():
@@ -403,7 +405,7 @@ def find_boxes(labels: np.ndarray, bricks: list, camera) -> list[dict]:
             continue
         x, y = int(xs.min()), int(ys.min())
         w, h = int(xs.max()) - x + 1, int(ys.max()) - y + 1
-        boxes.append({"category_id": o["class_id"], "bbox": [x, y, w, h], "area": len(xs), "iscrowd": 0, "visible": round(visible, 2)})
+        boxes.append({"category_id": o["class_id"], "bbox": [x, y, w, h], "area": len(xs), "iscrowd": 0, "visible": round(visible, 2), "colour": o["colour"], "finish": o["finish"]})
     return boxes
 
 
