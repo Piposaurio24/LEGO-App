@@ -574,8 +574,8 @@ STAGES = [
         "what": "Teach a model to find those parts, and measure how well it does.",
         "steps": [
             ("First training run", "done", "All 50 shapes: mAP50 of 0.902 on renders. See ml/train/README.md."),
-            ("Score each part", "todo", "On the 30 real photos, with the colour check. Target: mAP50 of 0.85 on easy ones."),
-            ("Fix look-alike parts", "todo", "Plates 1x6 and 1x8 differ only in length."),
+            ("Score each part", "todo", "On the 30 real photos, with the colour check and the spotting. Target: mAP50 of 0.85 on easy ones."),
+            ("Fix look-alike parts", "done", "Uses the set's own list. Tested on renders. See ml/shapes/README.md."),
             ("Piles that overlap", "todo", "The biggest risk. Measure it early."),
             ("Colour check", "done", "91.5% right on renders, not on the phone yet. See ml/colour/README.md."),
             ("Export for the phone", "todo", "Target: under 200 ms a picture."),
@@ -591,7 +591,8 @@ STAGES = [
             "<b>Finding:</b> a white brick under a warm lamp looks tan. The colour check works out the light from all the bricks in "
             "the photo together: under a strong warm tint it gets 84% right, against 70% when it judges each brick alone.",
             "<b>Pitfall:</b> scores on renders say little about real bricks. The 30 test photos decide (step 29).",
-            "<b>Look-alikes:</b> use the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse.",
+            "<b>Look-alikes:</b> the app uses the set's own list. If the set has a 1x6 but no 1x8, there is nothing to confuse. "
+            "On renders, solid boxes on a look-alike fell from 7.2 to 2.8 per 100 bricks. Small details, such as a stud on the side, are still hard.",
             "<b>Overlap:</b> the paper left overlapping bricks out, so expect lower scores. The promise may have to be “finds "
             "pieces spread on a table”, not “finds anything in a bucket”.",
             "<b>On the phone first:</b> it works offline and keeps pictures private.",
@@ -601,7 +602,7 @@ STAGES = [
             "0.85+ on easy photos, or a written reason why not",
             "The model runs on your phone, or plan B is chosen",
         ],
-        "stands": "the first model and the colour check do well on renders. Neither has seen a real brick yet: that waits for the test photos.",
+        "stands": "the first model, the look-alike rule and the colour check do well on renders. None of them has seen a real brick yet: that waits for the test photos.",
     },
     {
         "title": "Camera finder",
@@ -611,7 +612,7 @@ STAGES = [
             ("Live camera view", "done", "Preview, light, permission and error handling."),
             ("Leave Expo Go: development build", "todo", "Needed to run a model. Paid Apple account for iPhone."),
             ("Run the model on camera frames", "todo", "About two pictures a second to start."),
-            ("Show only the wanted part", "todo", "Shape, then colour, then the look-alike rule."),
+            ("Show only the wanted part", "testing", "Built, but not in the camera yet. See ml/spotting/README.md."),
             ("Draw the boxes", "todo", "Dashed when it is only a “maybe”."),
             ("Found it: vibration and mark", "todo", "Count it without leaving the camera."),
             ("Tips when it can't see well", "todo", "Too dark, too far, blurry, or nothing found."),
@@ -620,7 +621,9 @@ STAGES = [
             f"<b>Where it goes:</b> {code('src/components/live-camera.tsx')} is where detection will plug in. The camera package "
             "changes there (VisionCamera instead of expo-camera).",
             "<b>Start step 36 early:</b> approval of an Apple developer account can take days.",
-            "<b>Only 50 parts are supported,</b> so the app must say when it can't spot the one you want.",
+            "<b>Finding:</b> shape and colour help each other. If only the 1x8 comes in blue, a blue brick can't be the 1x6. On renders, "
+            "77% of the wanted bricks get a solid box and 13% a dashed one, and 97.8% of the solid boxes are on the right part.",
+            "<b>Only 50 shapes are supported,</b> so the Find it screen says when the camera won't be able to box a part.",
         ],
         "checkpoint": [
             "Find 10 different parts from the class list on a table, on your phone",
@@ -628,7 +631,7 @@ STAGES = [
             "No crash in 10 minutes of scanning",
             "“Coming soon” texts removed",
         ],
-        "stands": "the camera view works on the phone; nothing is detected yet.",
+        "stands": "the camera view works on the phone, and the rules that pick out the wanted part are built. Nothing is detected yet: the model isn't on the phone.",
     },
     {
         "title": "Beta test",
@@ -682,8 +685,9 @@ STAGES = [
 ]
 
 NEXT_ACTIONS = [
+    "<b>Phone test of step 38:</b> for a minifig piece, Find it should say that the camera won't be able to box it.",
     "<b>Get real bricks</b> for the test photos (step 25). Sets 31392 and 42678 cover the most shapes.",
-    "<b>Then:</b> label the photos (step 26), and score the model and the colour check on them (step 29).",
+    "<b>Then:</b> label the photos (step 26), and score the model, the colour check and the spotting on them (step 29).",
 ]
 
 
@@ -750,7 +754,7 @@ def story() -> list:
             "<b>Started on December 5, 2026.</b> BrickFinder works today as an offline parts checklist: type a set number "
             "or scan the box, get its parts, tick them off, alone or for several sets at once, in English or Spanish. The camera opens and "
             "shows the pile, but <b>doesn't recognise anything yet</b>. That is the main promise of the app and the largest "
-            "piece of work left. A first model finds bricks in rendered pictures, and a colour check tells their colours apart, but neither has been tried on real photos or connected to the camera."
+            "piece of work left. A first model finds bricks in rendered pictures, and the app has the rules to pick out the wanted part by shape and colour, but none of this has been tried on real photos or connected to the camera."
         ),
         Spacer(1, 6),
         P("Progress by stage", "h2"),
@@ -1001,12 +1005,12 @@ def story() -> list:
         KeepTogether(
             [
                 P("How spotting a part will work", "h2"),
-                P("Planned. The model and the colour check exist, but they aren't in the camera screen yet. For each picture, about twice a second:"),
+                P("The model and the rules exist, but they aren't in the camera screen yet. For each picture, about twice a second:"),
                 bullets(
                     [
                         "The <b>model</b> finds known shapes and draws a box around each.",
-                        "A <b>filter</b> keeps the shape you are looking for.",
-                        "A <b>colour check</b> drops boxes of the wrong colour.",
+                        "The <b>parts list</b> rules out shapes and colours that aren't in your sets.",
+                        "<b>Shape and colour together</b> decide: a solid box for yes, a dashed one for maybe.",
                         "The <b>screen</b> draws what is left over the live picture, and the phone buzzes.",
                     ]
                 ),
@@ -1068,7 +1072,7 @@ npx supabase functions deploy set-manifest --use-api
 npm install
 npx expo start             # then scan the QR code with the phone
 
-npm test                   # 304 automated tests, 1 to 2 minutes
+npm test                   # 320 automated tests, 1 to 2 minutes
 npx tsc --noEmit           # check the types
 npx expo lint              # check the style
 npx expo-doctor            # check the package versions
@@ -1118,7 +1122,7 @@ python docs/build_guide.py
                 ["Storage", "Saving, reopening, damaged or outdated data", "set-store, found-store"],
                 ["Whole flows", "Type a number, scan a box, tick parts off, combine sets, camera permission", "sets-flow, scan-flow, checklist-flow, combined-flow, camera-flow, phase7-flow"],
                 ["Language", "Every English text has a Spanish one with the same blanks", "i18n"],
-                ["Colour check", "Reading a box, warm light, colours not in the list", "colour"],
+                ["Spotting", "Look-alike shapes, warm light, shape and colour together, printed parts", "look-alikes, colour, spotting"],
                 ["Class list", "Fixed numbers, no part in two classes", "classes"],
             ],
             [1.1 * inch, 3.2 * inch, 2.2 * inch],
@@ -1135,7 +1139,7 @@ python docs/build_guide.py
                         ["src/lib/", "Rules, storage, the call to our server", "Started"],
                         ["supabase/", "The server function, and the tables for lists and barcodes", "Started"],
                         ["src/i18n/strings.ts", "Every text in the app, in both languages", "Done"],
-                        ["src/data/", "Part category names, written by a script", "Done"],
+                        ["src/data/", "Part categories and the camera's shapes, written by scripts", "Done"],
                         ["data/top50_parts.csv", "The 50 commonest parts", "Done"],
                         ["data/classes.csv", "The shapes the model will learn, and which look alike", "Done"],
                         ["data/other_parts.csv", "Parts mixed into the practice pictures without a box", "Done"],
@@ -1150,6 +1154,7 @@ python docs/build_guide.py
                         ["ml/render/", "Makes the labelled pictures that train the model", "Started"],
                         ["ml/train/", "Trains the model and scores it. Every run is in ml/runs.csv", "Started"],
                         ["ml/colour/", "Fits and scores the colour check in src/lib/colour.ts", "Started"],
+                        ["ml/shapes/, ml/spotting/", "Score the look-alike rule, and the search for one part", "Started"],
                         ["Training pictures and model", "Kept out of the repository, because of their size", "Started"],
                     ],
                     [2.1 * inch, 3.5 * inch, 0.9 * inch],
