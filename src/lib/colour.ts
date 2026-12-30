@@ -23,7 +23,7 @@ export type Sighting = {
   candidates: Catalogued[];
 };
 
-export type ColourMatch = 'yes' | 'maybe' | 'no';
+export type Match = 'yes' | 'maybe' | 'no';
 
 /** Only the middle of a box is sure to be brick: the corners show the table. */
 const MIDDLE = 0.35;
@@ -151,7 +151,7 @@ export function colourOdds(sightings: Sighting[]): number[][] {
 }
 
 /** Turns the odds of the wanted colour into what to show: a box, a dashed box or nothing. */
-export function colourMatch(odds: number): ColourMatch {
+export function colourMatch(odds: number): Match {
   if (odds >= YES) return 'yes';
   return odds >= MAYBE ? 'maybe' : 'no';
 }
