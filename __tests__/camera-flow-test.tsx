@@ -45,6 +45,21 @@ it('asks before using the camera, then shows the live view', async () => {
   expect(__camera.lastProps).toMatchObject({ facing: 'back', enableTorch: false });
 });
 
+it('only promises to box the parts the camera model is learning', async () => {
+  await openFind();
+  expect(screen.getByText(/Coming soon: point your phone/)).toBeTruthy();
+  expect(screen.queryByText(/won't be able to box this part/)).toBeNull();
+});
+
+it('says so when the camera will not know the part, and still gives the tip', async () => {
+  const unknown = [row('973', 1, 1, false, { name: 'Torso' })];
+  globalThis.fetch = jest.fn(() => Promise.resolve(setReply(rawSet, unknown))) as unknown as typeof fetch;
+  await renderRouter(routes, { initialUrl: '/set/42678-1/find?part=973:1' });
+  await screen.findByText(/won't be able to box this part/, {}, { timeout: 4000 });
+  expect(screen.getByText(/spread the pieces in one layer/)).toBeTruthy();
+  expect(screen.queryByText(/Coming soon/)).toBeNull();
+});
+
 it('goes straight to the live view when access was given before', async () => {
   __camera.set('granted');
   await openFind();

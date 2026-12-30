@@ -89,6 +89,7 @@ Set number → our Supabase function → Rebrickable (only the first time anyone
 | `ml/render/` | Makes the [practice pictures](ml/render/README.md) for the camera model |
 | `ml/colour/` | Measures the [colour check](ml/colour/README.md) that will tell the bricks' colours apart |
 | `ml/shapes/` | Measures how well [look-alike shapes](ml/shapes/README.md) are told apart |
+| `ml/spotting/` | Measures how well [one wanted part](ml/spotting/README.md) is found |
 
 The [project guide](docs/BrickFinder_project_guide.pdf) explains all of this in detail, with the plan and the decisions so far.
 
